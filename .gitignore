@@ -1,0 +1,25 @@
+# Compiled output & Java artifacts
+out/
+*.class
+*.jar.bak
+
+# Archives & exported CSVs
+*.tar.gz
+*.zip
+motorsense_export_*.csv
+dataset/
+
+# Local credentials (never commit real passwords)
+config.properties
+secrets.h
+esp32/**/secrets.h
+
+# OS & IDE metadata
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath

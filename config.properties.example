@@ -1,0 +1,16 @@
+# MOTORSENSE AI Configuration Template
+# Copy this file to config.properties and replace YOUR_MYSQL_PASSWORD with your local password.
+# Do NOT commit config.properties with real credentials to version control.
+
+# MySQL Database Settings
+db.url=jdbc:mysql://localhost:3306/motorsense?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+db.user=projectuser
+db.password=YOUR_MYSQL_PASSWORD
+
+# RMI Server Settings
+rmi.host=localhost
+rmi.port=1099
+rmi.serviceName=MotorSenseService
+
+# HTTP Gateway Settings
+gateway.port=8080
