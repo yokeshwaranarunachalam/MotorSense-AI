@@ -430,4 +430,9 @@ When assembling and flashing the physical hardware:
     - Replaced `index.html` with a 1:1 Light-Mode web replica of the `Dashboard.java` Cockpit (`#F1F5F9` canvas, white rounded cards, 240° animated thermal gauge, 10-bar acoustic equalizer + confidence ring, interactive crosshair trend chart, all 4 Data Structure cards with working `Acknowledge Top Alert (Pop)`, 25-row telemetry table, `Demo Simulator`, `Inject Anomaly Spike`, `Export CSV`, and keyboard shortcuts).
     - Added CORS support plus `GET /`, `GET /api/dashboard`, and `POST /api/alerts/ack` endpoints to `Gateway.java`, enabling `https://yokeshwaranarunachalam.github.io/MotorSense-AI/` (and `http://localhost:8080/`) to stream live data directly from the Java RMI + MySQL backend with automatic in-browser Data Structures fallback when offline.
     - Added `MOTORSENSE_GATEWAY_URL` and `MOTORSENSE_INTERVAL_MS` environment overrides in `FakeSender.java`.
-    - Added `Dockerfile`, `.dockerignore`, and `docker-start.sh` running `motorsense-server` (`RmiServer` + `Gateway`) and `motorsense-client` (`FakeSender`) continuously (`--restart unless-stopped`) connected to live MySQL.
+    - Added `Dockerfile`, `.dockerignore`, and `docker-start.sh` running `motorsense-server` (`RmiServer` + `Gateway`) continuously (`--restart unless-stopped`) connected to live MySQL (with optional `--sim` flag for `FakeSender` when no ESP32 hardware is attached).
+- **2026-12-08 09:50:00 IST:**
+  - **Cleaned Synthetic Simulator Interference for Live ESP32 Submission:**
+    - Stopped/removed `motorsense-client` (`FakeSender`) which was interleaving random `esp32-sim-01` values (`68–122 °C`) alongside live physical `esp32-motor-01` telemetry (`~27.8–32.5 °C`).
+    - Purged synthetic test rows (`device_id <> 'esp32-motor-01'`) from `motorsense.readings` and restarted `motorsense-server` so all 4 Data Structures reflect real hardware readings only.
+    - Updated `docker-start.sh` so `FakeSender` only launches when `--sim` is explicitly passed.
