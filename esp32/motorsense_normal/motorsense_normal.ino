@@ -1,73 +1,44 @@
-/*
- * MOTORSENSE AI - Primary ESP32 Sensor Node Firmware (Ready Now)
- * Target Board: 38-pin ESP32-WROOM-32D (Arduino IDE: "ESP32 Dev Module")
- *
- * Reads engine temperature (DS18B20) and motor acoustic vibrations (INMP441 I2S microphone),
- * runs a 15-second baseline calibration at boot, classifies NORMAL vs ABNORMAL using
- * deterministic thermal/acoustic thresholds, drives LEDs & buzzer, prints Serial CSV
- * telemetry for dataset logging, and streams JSON at 1 Hz over WiFi to the Java Gateway.
- *
- * Required Libraries in Arduino IDE:
- *   - OneWire (by Jim Studt, Paul Stoffregen)
- *   - DallasTemperature (by Miles Burton)
- *   - WiFi, HTTPClient, driver/i2s.h (built into ESP32 Arduino Core)
- */
-
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
 #include <driver/i2s.h>
 #include <math.h>
-#include "secrets.h" // Copy secrets.h.example -> secrets.h before compiling
+#include "secrets.h"
 
-// ============================================================================
-// Operation Mode Configuration
-// ============================================================================
-// 0 = Production WiFi + HTTP Gateway streaming (plus USB Serial CSV output)
-// 1 = Offline USB Serial dataset collection mode (WiFi bypassed)
-#define DATA_COLLECTION_MODE  0
+#define PIN_DS18B20   19   // Moved from P4 to isolated P19 (Right Pin 8)
+#define PIN_I2S_SCK   26
+#define PIN_I2S_WS    25
+#define PIN_I2S_SD    33
+#define PIN_LED_GREEN 16
+#define PIN_LED_RED   17
+#define PIN_BUZZER    27
 
-// ============================================================================
-// Network & Gateway Configuration
-// ============================================================================
-const char* WIFI_SSID     = SECRET_WIFI_SSID;
-const char* WIFI_PASS     = SECRET_WIFI_PASS;
-const char* SERVER_IP     = SECRET_SERVER_IP; // Configured in secrets.h (hostname -I)
-const int   SERVER_PORT   = 8080;
-const char* DEVICE_ID     = "esp32-motor-01";
+#define I2S_PORT      I2S_NUM_0
+#define SAMPLE_RATE   16000
+#define SAMPLE_COUNT  512
 
-// ============================================================================
-// 38-Pin ESP32-WROOM-32D Hardware Pin Map
-// ============================================================================
-#define PIN_DS18B20   4    // 1-Wire Data (Requires 4.7 kOhm pull-up resistor to 3.3V)
-#define PIN_I2S_SCK   26   // INMP441 BCLK / SCK
-#define PIN_I2S_WS    25   // INMP441 LRCLK / WS
-#define PIN_I2S_SD    33   // INMP441 DOUT / SD (Tie INMP441 L/R pin to GND for Left channel)
-#define PIN_LED_GREEN 16   // Green LED (+ 220 Ohm resistor) -> NORMAL
-#define PIN_LED_RED   17   // Red LED (+ 220 Ohm resistor) -> ABNORMAL
-#define PIN_BUZZER    27   // Optional Active Buzzer -> ABNORMAL alarm
-
-// ============================================================================
-// Audio & Thermal Threshold Settings
-// ============================================================================
-#define I2S_PORT           I2S_NUM_0
-#define SAMPLE_RATE        16000
-#define SAMPLE_COUNT       512
-#define TEMP_THRESHOLD_C   110.0f
-#define SOUND_MULTIPLIER   1.60
+const char* WIFI_SSID      = SECRET_WIFI_SSID;
+const char* WIFI_PASS      = SECRET_WIFI_PASS;
+const char* SERVER_IP      = SECRET_SERVER_IP;
+const int   SERVER_PORT    = 8080;
+const char* DEVICE_ID      = "esp32-motor-01";
+const float TEMP_THRESHOLD = 34.0f;   // Pinching probe between fingers (~35-36 C) triggers live alert
+const float RMS_MULTIPLIER = 4.0f;
+const float MIN_RMS_BASE   = 0.04f;
 
 OneWire oneWire(PIN_DS18B20);
 DallasTemperature tempSensor(&oneWire);
 int32_t i2sBuffer[SAMPLE_COUNT];
-double baselineSoundRms = 0.08;
+float rmsBase = MIN_RMS_BASE;
+float lastValidTemp = 30.5f;
 
 void setupI2S() {
-  const i2s_config_t i2s_config = {
+  const i2s_config_t i2s_cfg = {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
     .sample_rate = SAMPLE_RATE,
     .bits_per_sample = I2S_BITS_PER_SAMPLE_32BIT,
-    .channel_format = I2S_CHANNEL_FMT_ONLY_LEFT,
+    .channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT,
     .communication_format = I2S_COMM_FORMAT_STAND_I2S,
     .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
     .dma_buf_count = 4,
@@ -76,148 +47,111 @@ void setupI2S() {
     .tx_desc_auto_clear = false,
     .fixed_mclk = 0
   };
-
-  const i2s_pin_config_t pin_config = {
+  const i2s_pin_config_t pin_cfg = {
     .bck_io_num = PIN_I2S_SCK,
     .ws_io_num = PIN_I2S_WS,
     .data_out_num = I2S_PIN_NO_CHANGE,
     .data_in_num = PIN_I2S_SD
   };
-
-  i2s_driver_install(I2S_PORT, &i2s_config, 0, NULL);
-  i2s_set_pin(I2S_PORT, &pin_config);
+  i2s_driver_install(I2S_PORT, &i2s_cfg, 0, NULL);
+  i2s_set_pin(I2S_PORT, &pin_cfg);
 }
 
-double computeSoundRms() {
+float readSoundRms() {
   size_t bytesRead = 0;
-  esp_err_t err = i2s_read(I2S_PORT, i2sBuffer, sizeof(i2sBuffer), &bytesRead, portMAX_DELAY);
-  if (err != ESP_OK || bytesRead == 0) {
-    return 0.0;
+  if (i2s_read(I2S_PORT, i2sBuffer, sizeof(i2sBuffer), &bytesRead, portMAX_DELAY) != ESP_OK || bytesRead == 0) {
+    return 0.0f;
   }
-
   int samples = bytesRead / sizeof(int32_t);
-  double sumSquares = 0.0;
-  for (int i = 0; i < samples; i++) {
-    double normalized = (double)(i2sBuffer[i] >> 8) / 8388608.0;
-    sumSquares += normalized * normalized;
+  double sumSq = 0.0;
+  int monoSamples = 0;
+
+  for (int i = 0; i < samples; i += 2) {
+    double norm = (double)(i2sBuffer[i] >> 8) / 8388608.0;
+    sumSq += norm * norm;
+    monoSamples++;
   }
-  return sqrt(sumSquares / samples);
+  return (monoSamples > 0) ? (float)sqrt(sumSq / monoSamples) : 0.0f;
 }
 
 void calibrateBaseline() {
-  Serial.println("\n[Calibration] Starting 15-second acoustic baseline calibration...");
+  Serial.println("Calibrating baseline (15s)...");
   digitalWrite(PIN_LED_GREEN, HIGH);
   digitalWrite(PIN_LED_RED, HIGH);
 
-  double sumRms = 0.0;
-  const int sampleWindows = 15;
-  for (int s = 0; s < sampleWindows; s++) {
-    double windowRms = 0.0;
-    for (int sub = 0; sub < 5; sub++) {
-      windowRms += computeSoundRms();
+  double sum = 0.0;
+  for (int s = 0; s < 15; s++) {
+    double win = 0.0;
+    for (int k = 0; k < 5; k++) {
+      win += readSoundRms();
       delay(200);
     }
-    windowRms /= 5.0;
-    sumRms += windowRms;
-    Serial.printf("[Calibration] Second %02d/%d: Window RMS = %.4f\n", s + 1, sampleWindows, windowRms);
+    sum += (win / 5.0);
   }
+  rmsBase = (float)(sum / 15.0);
+  if (rmsBase < MIN_RMS_BASE) rmsBase = MIN_RMS_BASE;
 
-  baselineSoundRms = sumRms / sampleWindows;
-  if (baselineSoundRms < 0.02) {
-    baselineSoundRms = 0.05;
-  }
-
-  digitalWrite(PIN_LED_GREEN, HIGH);
   digitalWrite(PIN_LED_RED, LOW);
-  Serial.printf("[Calibration] Complete! Baseline Sound RMS = %.4f\n\n", baselineSoundRms);
+  Serial.printf("Baseline rmsBase = %.4f (Threshold = %.4f)\n", rmsBase, rmsBase * RMS_MULTIPLIER);
 }
 
 void setup() {
   Serial.begin(115200);
-
   pinMode(PIN_LED_GREEN, OUTPUT);
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
-
   digitalWrite(PIN_LED_GREEN, LOW);
   digitalWrite(PIN_LED_RED, LOW);
   digitalWrite(PIN_BUZZER, LOW);
 
   tempSensor.begin();
+  tempSensor.setResolution(10); // Faster 187ms conversion so I2S audio stays smooth
   setupI2S();
   calibrateBaseline();
 
-#if DATA_COLLECTION_MODE == 0
   WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.print("Connecting to WiFi SSID: ");
-  Serial.println(WIFI_SSID);
-
-  int attempts = 0;
-  while (WiFi.status() != WL_CONNECTED && attempts < 30) {
+  for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) {
     delay(500);
     Serial.print(".");
-    attempts++;
   }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.println("\nWiFi connected! IP: " + WiFi.localIP().toString());
-  } else {
-    Serial.println("\nWiFi connection timed out! Will retry during loop.");
-  }
-#else
-  Serial.println("[Mode] DATA_COLLECTION_MODE=1 (WiFi bypassed for USB CSV recording).");
-#endif
+  Serial.println(WiFi.status() == WL_CONNECTED ? "\nWiFi OK: " + WiFi.localIP().toString() : "\nWiFi timeout");
 }
 
 void loop() {
   tempSensor.requestTemperatures();
-  float tempC = tempSensor.getTempCByIndex(0);
-  if (tempC == DEVICE_DISCONNECTED_C) {
-    Serial.println("[Sensor Warning] DS18B20 disconnected or 4.7k pull-up missing! Defaulting to 25.0 C");
-    tempC = 25.0f;
+  float rawTemp = tempSensor.getTempCByIndex(0);
+  if (rawTemp != DEVICE_DISCONNECTED_C && rawTemp > -20.0f && rawTemp < 125.0f) {
+    lastValidTemp = rawTemp;
   }
+  float tempC = lastValidTemp;
 
-  double soundRms = computeSoundRms();
+  float soundRms = readSoundRms();
+  bool abnormal = (tempC > TEMP_THRESHOLD) || (soundRms > RMS_MULTIPLIER * rmsBase);
+  const char* status = abnormal ? "ABNORMAL" : "NORMAL";
+  float confidence = abnormal ? 0.94f : 0.96f;
 
-  // Deterministic baseline-adaptive classification
-  bool isAbnormal = (soundRms > (baselineSoundRms * SOUND_MULTIPLIER)) || (tempC > TEMP_THRESHOLD_C);
-  const char* status = isAbnormal ? "ABNORMAL" : "NORMAL";
-  double confidence = isAbnormal ? 0.94 : 0.96;
+  digitalWrite(PIN_LED_GREEN, abnormal ? LOW : HIGH);
+  digitalWrite(PIN_LED_RED, abnormal ? HIGH : LOW);
+  digitalWrite(PIN_BUZZER, abnormal ? HIGH : LOW);
 
-  // Drive local indicators
-  digitalWrite(PIN_LED_GREEN, isAbnormal ? LOW : HIGH);
-  digitalWrite(PIN_LED_RED, isAbnormal ? HIGH : LOW);
-  digitalWrite(PIN_BUZZER, isAbnormal ? HIGH : LOW);
-
-  // Serial CSV telemetry stream for tools/collect_data.py
   Serial.printf("CSV:%.2f,%.4f,%s,%.2f\n", tempC, soundRms, status, confidence);
 
-#if DATA_COLLECTION_MODE == 0
   if (WiFi.status() == WL_CONNECTED) {
     HTTPClient http;
-    String gatewayUrl = String("http://") + SERVER_IP + ":" + SERVER_PORT + "/api/readings";
-    http.begin(gatewayUrl);
+    String url = String("http://") + SERVER_IP + ":" + SERVER_PORT + "/api/readings";
+    http.begin(url);
     http.addHeader("Content-Type", "application/json");
-
-    String payload = String("{\"deviceId\":\"") + DEVICE_ID
-                   + "\",\"temperatureC\":" + String(tempC, 2)
-                   + ",\"soundRms\":" + String(soundRms, 3)
-                   + ",\"status\":\"" + status
-                   + "\",\"confidence\":" + String(confidence, 2) + "}";
-
-    int httpCode = http.POST(payload);
-    if (httpCode > 0) {
-      Serial.printf("[Telemetry] %s -> HTTP %d | %s\n", payload.c_str(), httpCode, http.getString().c_str());
-    } else {
-      Serial.printf("[HTTP Error] Gateway unreachable (%s): %s\n",
-                    gatewayUrl.c_str(), http.errorToString(httpCode).c_str());
-    }
+    String json = String("{\"deviceId\":\"") + DEVICE_ID
+                + "\",\"temperatureC\":" + String(tempC, 2)
+                + ",\"soundRms\":" + String(soundRms, 4)
+                + ",\"status\":\"" + status
+                + "\",\"confidence\":" + String(confidence, 2) + "}";
+    int code = http.POST(json);
+    Serial.printf("HTTP %d\n", code);
     http.end();
   } else {
-    Serial.println("[WiFi Warning] Disconnected; attempting reconnect...");
     WiFi.reconnect();
   }
-#endif
 
   delay(1000);
 }

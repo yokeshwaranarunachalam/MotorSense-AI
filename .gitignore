@@ -1,5 +1,6 @@
 # Compiled output & Java artifacts
 out/
+bin/
 *.class
 *.jar.bak
 

@@ -127,25 +127,21 @@ All four data structures are implemented from scratch in `motorsense.ds` without
 | **`AlertStack`** | Singly-linked list (`Node { data, next }`, `top`, `size`) | `push(r)`: $O(1)$<br>`pop()`: $O(1)$<br>`peek()`: $O(1)$<br>`size()`, `isEmpty()`: $O(1)$ | $O(n)$ | Provides LIFO most-recent-first alert triage so operators acknowledge the newest `"ABNORMAL"` alert first. |
 | **`DeviceHashTable`** | Separate-chaining `Entry[16+]` buckets with rolling hash & 0.75 rehash | `put(deviceId, r)`: $O(1)$ avg<br>`get(deviceId)`: $O(1)$ avg<br>`size()`: $O(1)$<br>`getAllDeviceIds()`: $O(n + B)$ | $O(n + B)$ | Maps each `deviceId` to its latest `Reading` for instant per-device health lookup and active device counting. |
 
-### 2.7 Light-Mode UI & Evaluator Experience Architecture (`Dashboard.java` & `src/motorsense/ui/`)
-- **Strict Light-Mode Palette:** `#F4F6F9` canvas, `#FFFFFF` cards (`1px #E2E8F0` border, `12–14px` padding), `#0F172A` headings/KPIs, `#64748B` secondary text, `#2563EB` royal-blue accent, semantic status pills (`NORMAL` `#047857/#ECFDF5`, `ABNORMAL` `#B91C1C/#FEF2F2`, `UNKNOWN/NO NEW DATA` `#B45309/#FFFBEB`, `NO CONNECTION` `#475569/#F1F5F9`), and system AA font hints (`awt.useSystemAAFontSettings=on`, `swing.aatext=true`).
-- **Balanced Typography Scale:**
-  - App Title `22pt` Bold | Stack Badge `11pt` Bold | Subtitle `13pt` Plain | Header Actions & Connection Pill `12.5pt` Bold.
-  - KPI Headers `11.5pt` Bold | KPI Hero Values `30pt` Bold | KPI Subtitles `12.5pt` Plain | System Health Pill `15pt` Bold.
-  - Chart Title `12.5pt` Bold | Chart Legend & Axis Labels `11.5pt` Plain.
-  - DS Card Titles `11.5pt` Bold | DS Readouts `14pt` Bold | DS Sub-details & Acknowledge Button `12pt`.
-  - Telemetry Table Header `12.5pt` Bold (`36px` height) | Table Rows `12.5pt` Plain (`34px` height) | Footer `12pt` Plain.
-- **High-Contrast Linux Swing Rendering:** Custom `HighContrastButton` / `HighContrastToggleButton` (`BasicButtonUI` / `BasicToggleButtonUI` with explicit `paintComponent` fills/borders) prevent Ubuntu GTK/Metal button wash-out, paired with `FlatHeaderRenderer` (`#F8FAFC` solid header, `#334155` text, `1px` bottom `#CBD5E1` border).
-- **Window & Concurrency:** `1320x840` (`min 1100x720`), 2-row responsive header ensuring zero overlap down to `1100px`, single `ScheduledExecutorService` polling RMI every `1000 ms` off the EDT, and background execution for all interactive toolbar/CSV actions. Never blocks with modal popups if `RmiServer` stops; degrades cleanly to `NO CONNECTION` and auto-reconnects on the next 1s tick.
-- **Top Header & Evaluator Toolbar:**
-  - Live RMI connection pill (`RMI CONNECTED • localhost:1099` / `NO CONNECTION • Retrying...`).
-  - `Demo Simulator: OFF/ON` toggle button feeding `demo-rig-01` over RMI (`15` normal ticks `68–78 °C` -> `6` abnormal ticks `113–122 °C`, repeating) for hardware-free evaluation.
-  - `Inject Anomaly Spike` button sending a `118.5 °C` `"ABNORMAL"` reading (`manual-test`) immediately over RMI.
-  - `Export CSV` button writing loaded rows off the EDT via `Dashboard.writeReadingsCsv(...)` to `motorsense_export_<yyyyMMdd_HHmmss>.csv`.
-- **Dashboard Layout:**
-  - **KPI Row (4 Equal Cards):** System Health Status (with `>10s` stale `NO NEW DATA` detection), Engine Temperature (`°C` + delta vs 60-pt avg + `110.0 °C` safety limit), Acoustic RMS & AI Confidence (`JProgressBar`), and Session Telemetry Counts (`Total`, `Normal`, `Abnormal`).
-  - **Split Analytics Workspace (64% / 36%):** Left `TemperatureChartPanel` (`Java2D` anti-aliased `20–140 °C` grid, translucent blue area fill, `110.0 °C` dashed crimson threshold, semantic node dots); Right Live Data Structures Inspector with 4 stacked sub-cards (`Circular Queue`, `Max-Heap`, `Alert Stack` + `Acknowledge Top Alert (Pop)` button, `Device Hash Table`).
-  - **Bottom Telemetry Table & Footer:** 25-row `JTable` (`34px` rows, alternating `#FFFFFF`/`#F8FAFC`, `StatusPillCellRenderer` pills) + bottom status bar (`Last Poll` + action feedback).
+### 2.7 Light-Mode UI & Evaluator Experience Architecture (`Dashboard.java`)
+- **Self-Contained Pure-Java Stack:** `Dashboard.java` contains all custom `Graphics2D` components (`RoundedCardPanel`, `PillBadge`, `RadialThermalGauge`, `AcousticMeterAndRingPanel`, `InteractiveTrendChartPanel`, `SegmentedRingBufferBar`, `SeverityProgressBar`, `FlatHeaderRenderer`, `StatusPillCellRenderer`, `HighContrastButton`, `HighContrastToggleButton`) using strictly JDK `javax.swing.*`, `java.awt.*`, and `java.awt.geom.*`.
+- **High-Contrast Light-Mode Palette:** `#F1F5F9` canvas, `#FFFFFF` rounded cards (`1px #CBD5E1` border), `#0F172A` headings/KPIs, `#64748B` secondary text, `#059669` emerald (`NORMAL` / `RMI CONNECTED`), `#DC2626` crimson (`ABNORMAL` / `110.0 °C` threshold), `#D97706` amber (`NO NEW DATA`), and `#2563EB` royal-blue telemetry curve & active controls.
+- **Window, Animation & Concurrency:** `1360x860` (`minimumSize 1240x780`), 50 FPS (`20 ms`) `javax.swing.Timer` driving smooth needle/equalizer/ring interpolation, and `ScheduledExecutorService` polling RMI every `1000 ms` off the EDT with automatic silent reconnection.
+- **Top Header, Keyboard Shortcuts & Toast Bar:**
+  - Live RMI connection pill, `Demo Simulator: ON/OFF [Space]`, `Inject Anomaly Spike [A]`, and `Export CSV [E]` with tooltips, hover states, global `InputMap`/`ActionMap` bindings (`SPACE`, `A`, `P`, `E`), and a 4.5s footer toast pill (`footerToastPill`).
+- **KPI Row & Custom `Graphics2D` Visualizations:**
+  - **Card 1:** System Health Status (`NORMAL`, `ABNORMAL`, `UNKNOWN`, `NO NEW DATA` if `>10s`, `NO CONNECTION`) + packet timestamp.
+  - **Card 2:** `RadialThermalGauge` (`240°` arc `20–140 °C`, green/amber/red zones, `110.0 °C` threshold tick, animated needle, centered digital readout, delta vs 60-pt avg).
+  - **Card 3:** `AcousticMeterAndRingPanel` (animated 10-bar acoustic RMS equalizer with dashed `0.45` threshold marker + circular `Model Confidence (%)` progress ring).
+  - **Card 4:** Session Telemetry Counts (`Total`, `Normal`, `Abnormal`, and `Anomaly Rate %`).
+- **Split Analytics Workspace (62% / 38%):**
+  - **Left:** `InteractiveTrendChartPanel` (anti-aliased `Path2D`, vertical `GradientPaint` shading, dashed `110.0 °C` line, green/red dots, mouse-hover crosshair tooltip showing timestamp, device, temp, RMS, status, and confidence).
+  - **Right:** `GridBagLayout` Data Structures Inspector (fixes vertical clipping in `Alert Stack` so `Pending`, `Top Alert`, and `Acknowledge Top Alert (Pop) [P]` render cleanly): **Circular Queue** (`SegmentedRingBufferBar`), **Max-Heap** (`SeverityProgressBar` + peak badge), **Alert Stack** (crimson/slate pop button), and **Device Hash Table** (node badge + `LIVE SENSOR` / `DEMO / SIM` source pill).
+- **Bottom Telemetry Table:** 25-row `JTable` (`34px` rows, `36px` `FlatHeaderRenderer`, alternating `#FFFFFF`/`#F8FAFC` rows, right-aligned numbers, `StatusPillCellRenderer` badges).
 
 ---
 
@@ -164,7 +160,7 @@ All four data structures are implemented from scratch in `motorsense.ds` without
 
 | Component | Pin Function | ESP32 GPIO | Electrical Connection & Notes |
 | :--- | :--- | :--- | :--- |
-| **DS18B20** | DQ (Data) | **GPIO 4** | Pull-up 4.7 kΩ to 3.3V power rail |
+| **DS18B20** | DQ (Data) | **GPIO 19** | Pull-up 4.7 kΩ to 3.3V power rail (moved from P4 to isolated P19) |
 | **DS18B20** | VDD | 3.3V | External regulated 3.3V |
 | **DS18B20** | GND | GND | Common ground rail |
 | **INMP441** | SCK (BCLK) | **GPIO 26** | I2S Bit Clock Line |
@@ -174,18 +170,17 @@ All four data structures are implemented from scratch in `motorsense.ds` without
 | **INMP441** | VDD / GND | 3.3V / GND | Power supply rails |
 | **Green LED** | Anode (+) | **GPIO 16** | 220 Ω resistor to GPIO 16, Cathode to GND |
 | **Red LED** | Anode (+) | **GPIO 17** | 220 Ω resistor to GPIO 17, Cathode to GND |
-| **Buzzer** | Signal (+) | **GPIO 27** | Active HIGH trigger |
+| **Buzzer** | Base Drive | **GPIO 27** | `GPIO 27` -> `1 kΩ` -> `BC547` NPN (`B`), `E -> GND`, `C -> Buzzer (-)`, `Buzzer (+) -> 5V` |
 
 ---
 
 ## 4. Dual ESP32 Firmware Specification (`esp32/`)
 
-- **Target Hardware:** 38-pin ESP32-WROOM-32D (`ESP32 Dev Module`), `DS18B20` on `GPIO 4` (`4.7 kΩ` pull-up), `INMP441` on `GPIO 26/25/33` (`L/R = GND`), Green LED `GPIO 16`, Red LED `GPIO 17`, Active Buzzer `GPIO 27`.
+- **Target Hardware:** 38-pin ESP32-WROOM-32D (`ESP32 Dev Module`), `DS18B20` on `GPIO 19` (`4.7 kΩ` pull-up), `INMP441` on `GPIO 26/25/33` (`L/R = GND`), Green LED `GPIO 16`, Red LED `GPIO 17`, Active Buzzer `GPIO 27` (`BC547` NPN driver).
 - **Primary Firmware (Ready Now):** `esp32/motorsense_normal/motorsense_normal.ino`
   - Reads `SECRET_WIFI_SSID`, `SECRET_WIFI_PASS`, and `SECRET_SERVER_IP` from git-ignored `secrets.h` (template in `secrets.h.example`), `SERVER_PORT = 8080`.
-  - `#define DATA_COLLECTION_MODE` toggle (`0` = WiFi + HTTP POST + Serial CSV, `1` = offline USB Serial CSV).
-  - 15-second acoustic baseline calibration at boot (`calibrateBaseline()`).
-  - Deterministic classification (`soundRms > (baselineSoundRms * 1.6)` OR `tempC > 110.0°C`), `CSV:temperatureC,soundRms,status,confidence` serial stream, and 1 Hz HTTP POST to `/api/readings`.
+  - 15-second acoustic baseline calibration at boot (`calibrateBaseline()`, `MIN_RMS_BASE = 0.04f`), `I2S_CHANNEL_FMT_RIGHT_LEFT`, 10-bit DS18B20 resolution + `lastValidTemp` holdover.
+  - Deterministic classification (`soundRms > 4.0f * rmsBase` OR `tempC > 34.0f`), `CSV:temperatureC,soundRms,status,confidence` serial stream, and 1 Hz HTTP POST to `/api/readings`.
 - **Backup Firmware (Optional TinyML Upgrade):** `esp32/motorsense_edge_ai_backup/motorsense_edge_ai_backup.ino`
   - Identical hardware wiring and HTTP JSON contract, guarded by `#define EDGE_AI_MODEL_READY 0` so evaluators can enable an exported Edge Impulse library (`run_classifier(...)`) cleanly while still compiling cleanly out of the box before ML export.
 
@@ -195,7 +190,9 @@ All four data structures are implemented from scratch in `motorsense.ds` without
 
 ```text
 ~/motorsense/                  (~2.8 MB source tree / ~3.0 MB with out/)
-├── .gitignore                 # Excludes out/, *.class, *.tar.gz, *.zip, config.properties, exports, IDE files
+├── .gitignore                 # Excludes out/, bin/, *.class, *.tar.gz, *.zip, config.properties, secrets.h, IDE files
+├── index.html                 # Self-contained GitHub Pages showcase & interactive telemetry simulator
+├── motorsense_circuit.html    # Standalone high-res SVG circuit schematic & PNG export tool
 ├── config.properties          # Local credentials (git-ignored)
 ├── config.properties.example  # Safe GitHub configuration template (placeholder password)
 ├── EDGE_IMPULSE_GUIDE.md      # Step-by-step TinyML guide: dataset upload, impulse design, arena fix & fallback
@@ -409,3 +406,19 @@ When assembling and flashing the physical hardware:
   - **GitHub Public Release Preparation & Push:**
     - Extracted local WiFi credentials and hotspot IP from `esp32/motorsense_normal/motorsense_normal.ino` into git-ignored `esp32/motorsense_normal/secrets.h`, and added `esp32/motorsense_normal/secrets.h.example` + `.gitignore` exclusion rules so no personal credentials are published.
     - Initialized local Git repository (`main`), merged initial GitHub `README.md` commit preserving full local project files, and pushed to `https://github.com/yokeshwaranarunachalam/MotarScence-AI.git`.
+- **2026-12-03 23:55:00 IST:**
+  - **Executive Light-Mode Graphics2D Dashboard Overhaul (`src/motorsense/Dashboard.java`):**
+    - Refactored `Dashboard.java` into a 100% self-contained pure-Java Swing + `Graphics2D` telemetry cockpit (`1360x860`, `minimumSize 1240x780`, `#F1F5F9` canvas, `#FFFFFF` rounded cards with `#CBD5E1` borders, zero external JARs).
+    - Implemented 50 FPS (`20 ms`) `javax.swing.Timer` animations for `RadialThermalGauge` (`240°` arc `20–140 °C`, green/amber/red zones, `110.0 °C` threshold tick, animated needle) and `AcousticMeterAndRingPanel` (10-bar RMS equalizer with dashed `0.45` threshold + animated circular confidence ring).
+    - Upgraded trend chart to `InteractiveTrendChartPanel` with `Path2D`, vertical `GradientPaint` fill, status dots, and interactive mouse-hover crosshair tooltip.
+    - Upgraded all 4 Data Structure cards (`SegmentedRingBufferBar`, `SeverityProgressBar` + peak badge, `Alert Stack` fixed `GridBagLayout` eliminating vertical clipping, and `DeviceHashTable` `LIVE SENSOR` / `DEMO / SIM` source pill).
+    - Added global keyboard shortcuts (`SPACE` Sim, `A` Spike, `P` Pop Alert, `E` Export CSV) and footer toast notifications; verified standalone & full `javac` compile plus `--check` smoke test against `RmiServer --memory` and `Gateway`.
+- **2026-12-04 14:39:00 IST:**
+  - **Restored Primary ESP32 Sketch & Arduino Sketchbook Mirror:**
+    - Inspected `/home/yokesh/motorsense/esp32/motorsense_normal/motorsense_normal.ino`, `~/Arduino`, and `/tmp/arduino-language-server*`: found both workspace `.ino` and `secrets.h` had been overwritten during local buzzer hardware tests, and `~/Arduino/motorsense_normal/` did not yet exist.
+    - Recreated concise ESP32-WROOM-32D firmware (`motorsense_normal.ino`, minimum floor `rmsBase = 0.005f`, 15s baseline calibration, `GPIO 4/33/25/26/16/17/27`, `CSV:` stream, 1 Hz `POST /api/readings`) and restored `secrets.h` in both `~/motorsense/esp32/motorsense_normal/` and `~/Arduino/motorsense_normal/`.
+- **2026-12-08 09:06:00 IST:**
+  - **GitHub Pages Showcase & Repository Sync (`index.html`, `README.md`, `MotorSense-AI`):**
+    - Synced documentation and `index.html` showcase with the user's updated hardware pinout (`DS18B20 -> GPIO 19` + `4.7 kΩ`, `BC547` NPN buzzer driver on `GPIO 27` -> `5V`, `34.0 °C` & `4.0x RMS` thresholds) while isolating WiFi credentials into git-ignored `esp32/motorsense_normal/secrets.h`.
+    - Built self-contained dark industrial-tech `~/motorsense/index.html` (zero external CDNs) with academic header (`YOKESHWARAN A`, `2117250020528`, RIT Chennai), interactive 5-stage architecture explorer, live telemetry waveform simulator (`Normal Idle`, `Acoustic Knock`, `Overheating`), inline SVG circuit schematic, 38-pin table, and RIT-CSE PO1–PO11 & PSO1–PSO3 mapping table.
+    - Updated `README.md` and `.gitignore` (added `bin/`), committed changes, pushed to `https://github.com/yokeshwaranarunachalam/MotorSense-AI.git` (`main`), and enabled GitHub Pages deployment.
