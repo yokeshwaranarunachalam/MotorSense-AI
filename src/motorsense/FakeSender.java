@@ -9,35 +9,48 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Test utility that mimics an ESP32 by sending one JSON reading per second
- * to the HTTP Gateway. Roughly 1 in 4 readings is ABNORMAL so you can verify alerts.
+ * Test utility / simulated client that posts one JSON reading per second
+ * to the HTTP Gateway. Roughly 1 in 5 readings is ABNORMAL so you can verify alerts.
  */
 public class FakeSender {
     public static void main(String[] args) throws Exception {
         Config config = new Config();
-        String url = "http://localhost:" + config.getGatewayPort() + "/api/readings";
+        String envUrl = System.getenv("MOTORSENSE_GATEWAY_URL");
+        String url = (envUrl != null && !envUrl.trim().isEmpty())
+                ? envUrl.trim()
+                : ("http://localhost:" + config.getGatewayPort() + "/api/readings");
+
+        long intervalMs = 1000L;
+        String envInterval = System.getenv("MOTORSENSE_INTERVAL_MS");
+        if (envInterval != null && !envInterval.trim().isEmpty()) {
+            try {
+                intervalMs = Math.max(250L, Long.parseLong(envInterval.trim()));
+            } catch (NumberFormatException ignored) {
+                intervalMs = 1000L;
+            }
+        }
 
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(3))
                 .build();
 
         Random random = new Random();
-        System.out.println("[FakeSender] Posting fake readings every 1s to " + url);
+        System.out.println("[FakeSender] Posting simulated readings every " + intervalMs + " ms to " + url);
         System.out.println("[FakeSender] Press Ctrl+C to stop.");
 
         int count = 0;
         while (true) {
             count++;
-            boolean abnormal = (count % 4 == 0);
+            boolean abnormal = (count % 5 == 0);
 
             double temp = abnormal
-                    ? 85.0 + random.nextDouble() * 15.0
-                    : 48.0 + random.nextDouble() * 14.0;
+                    ? 112.0 + random.nextDouble() * 10.0
+                    : 68.0 + random.nextDouble() * 11.0;
             double sound = abnormal
-                    ? 0.55 + random.nextDouble() * 0.35
-                    : 0.05 + random.nextDouble() * 0.15;
+                    ? 0.56 + random.nextDouble() * 0.30
+                    : 0.06 + random.nextDouble() * 0.14;
             String status = abnormal ? "ABNORMAL" : "NORMAL";
-            double confidence = 0.85 + random.nextDouble() * 0.14;
+            double confidence = 0.88 + random.nextDouble() * 0.10;
 
             String json = String.format(
                     Locale.US,
@@ -60,7 +73,7 @@ public class FakeSender {
                 System.err.println("[FakeSender] Request failed: " + e.getMessage());
             }
 
-            Thread.sleep(1000);
+            Thread.sleep(intervalMs);
         }
     }
 }

@@ -3,1241 +3,1230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MotorSense AI — Real-Time Acoustic &amp; Thermal Engine Anomaly Detection</title>
+  <title>MOTORSENSE AI — Engine Telemetry &amp; Anomaly Monitor</title>
   <style>
     :root {
-      --bg: #070b14;
-      --bg-elev: #0e1627;
-      --bg-card: #111b2e;
-      --bg-card-2: #0b1220;
-      --border: #1e2d4a;
-      --border-bright: #2e4570;
-      --text: #e2e8f0;
-      --text-muted: #94a3b8;
-      --text-dim: #64748b;
-      --blue: #3b82f6;
-      --cyan: #38bdf8;
-      --emerald: #10b981;
-      --emerald-bg: rgba(16, 185, 129, 0.14);
-      --crimson: #ef4444;
-      --crimson-bg: rgba(239, 68, 68, 0.14);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      --bg-canvas: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --border-card: #CBD5E1;
+      --border-soft: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-header: #334155;
+      --text-secondary: #64748B;
+      --text-disabled: #94A3B8;
+      --brand-blue: #2563EB;
+      --brand-blue-dark: #1D4ED8;
+      --brand-blue-fill: #EFF6FF;
+      --brand-blue-border: #93C5FD;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-fill: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --crimson: #DC2626;
+      --crimson-dark: #B91C1C;
+      --crimson-fill: #FEF2F2;
+      --crimson-border: #FCA5A5;
+      --amber: #D97706;
+      --amber-dark: #B45309;
+      --amber-fill: #FFFBEB;
+      --amber-border: #FDE68A;
+      --slate-fill: #F1F5F9;
+      --slate-border: #CBD5E1;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; }
-
     body {
       margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
       font-family: var(--sans);
-      color: var(--text);
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 38%),
-        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.08), transparent 42%),
-        linear-gradient(rgba(30, 45, 74, 0.18) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(30, 45, 74, 0.18) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }
 
-    a { color: var(--cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    .container {
-      max-width: 1220px;
+    .app-shell {
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 12px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
     }
 
-    /* Top Academic Bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(7, 11, 20, 0.88);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 13px 15px;
     }
 
-    .topbar-inner {
+    .card-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      padding: 4px 11px;
+      border: 1px solid var(--slate-border);
+      background: var(--slate-fill);
+      color: var(--text-header);
+      white-space: nowrap;
+    }
+
+    .pill.emerald { color: var(--emerald-dark); background: var(--emerald-fill); border-color: var(--emerald-border); }
+    .pill.crimson { color: var(--crimson-dark); background: var(--crimson-fill); border-color: var(--crimson-border); }
+    .pill.amber { color: var(--amber-dark); background: var(--amber-fill); border-color: var(--amber-border); }
+    .pill.blue { color: var(--brand-blue-dark); background: var(--brand-blue-fill); border-color: var(--brand-blue-border); }
+
+    /* Header */
+    .header-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 15px;
+    }
+
+    .header-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 0;
+      gap: 10px;
     }
 
-    .brand {
+    .brand-group {
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 22px;
       font-weight: 800;
-      letter-spacing: 0.04em;
-      font-size: 1rem;
-      color: #fff;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
     }
 
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding-left: 2px;
     }
 
-    .nav-links {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .nav-links a { color: var(--text-muted); }
-    .nav-links a:hover { color: var(--cyan); text-decoration: none; }
-
-    /* Hero Banner */
-    .hero {
-      padding: 52px 0 36px;
-    }
-
-    .academic-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
-      margin-bottom: 18px;
-    }
-
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      border: 1px solid var(--border-bright);
-      background: rgba(17, 27, 46, 0.9);
-      color: var(--cyan);
-      font-family: var(--mono);
-    }
-
-    .chip.emerald { color: var(--emerald); border-color: rgba(16, 185, 129, 0.45); background: var(--emerald-bg); }
-    .chip.slate { color: var(--text); border-color: var(--border-bright); }
-
-    h1 {
-      margin: 0 0 14px;
-      font-size: clamp(1.9rem, 4vw, 2.9rem);
-      line-height: 1.18;
-      letter-spacing: -0.02em;
-      color: #f8fafc;
-    }
-
-    h1 span {
-      background: linear-gradient(90deg, #38bdf8, #3b82f6, #10b981);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero-sub {
-      max-width: 820px;
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      margin: 0 0 24px;
-    }
-
-    .hero-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 26px;
-    }
-
-    .meta-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-    }
-
-    .meta-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-dim);
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .meta-val {
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: #f8fafc;
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
+      gap: 8px;
     }
 
     .btn {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn.sim-on { background: var(--brand-blue); border-color: var(--brand-blue-dark); color: #FFFFFF; }
+    .btn.sim-on:hover { background: #1E56D9; }
+    .btn.danger { background: var(--crimson-fill); border-color: var(--crimson-border); color: var(--crimson-dark); }
+    .btn.danger:hover:not(:disabled) { background: #FEE2E2; }
+    .btn:disabled { background: var(--bg-subtle); border-color: var(--border-soft); color: var(--text-disabled); cursor: not-allowed; }
+
+    .api-chip {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-      border: 1px solid var(--border-bright);
-      background: var(--bg-card);
-      color: var(--text);
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 4px 8px;
     }
 
-    .btn:hover { transform: translateY(-1px); border-color: var(--cyan); text-decoration: none; }
-    .btn.primary { background: var(--blue); border-color: #60a5fa; color: #fff; }
-    .btn.primary:hover { background: #2563eb; }
-
-    /* Sections */
-    section { padding: 34px 0; }
-
-    .sec-header {
-      margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
+    .api-input {
+      border: none;
+      background: transparent;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+      width: 155px;
+      outline: none;
     }
 
-    .sec-title {
-      margin: 0;
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: #f8fafc;
-    }
-
-    .sec-desc {
-      margin: 4px 0 0;
-      color: var(--text-muted);
-      font-size: 0.94rem;
-    }
-
-    .panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    }
-
-    /* Interactive Architecture Pipeline */
-    .pipeline-grid {
+    /* KPI Row */
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 174px;
+    }
+
+    .health-pill-lg {
+      font-size: 15px;
+      padding: 7px 16px;
+      align-self: flex-start;
+      margin: 8px 0;
+    }
+
+    .kpi-sub { font-size: 12.5px; color: var(--text-secondary); }
+    .kpi-meta { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .counts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .count-val { font-size: 28px; font-weight: 800; line-height: 1.1; }
+    .count-lbl { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .canvas-box {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Split Analytics Workspace */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.63fr 1fr;
       gap: 12px;
       align-items: stretch;
     }
 
-    @media (max-width: 980px) {
-      .pipeline-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1020px) {
+      .split-grid { grid-template-columns: 1fr; }
     }
 
-    .pipe-node {
-      position: relative;
-      background: var(--bg-card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 15px 14px;
-      cursor: pointer;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
-    }
-
-    .pipe-node:hover, .pipe-node.active {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 22px rgba(37, 99, 235, 0.18);
-      transform: translateY(-2px);
-    }
-
-    .pipe-step {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--cyan);
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .pipe-title {
-      font-weight: 800;
-      font-size: 0.96rem;
-      color: #f8fafc;
-      margin-bottom: 6px;
-    }
-
-    .pipe-sub {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .pipe-detail {
-      margin-top: 14px;
-      background: #080e1a;
-      border: 1px solid var(--border-bright);
-      border-radius: 10px;
-      padding: 14px 16px;
-      font-family: var(--mono);
-      font-size: 0.84rem;
-      color: #cbd5e1;
-    }
-
-    .pipe-detail strong { color: var(--cyan); }
-
-    /* Telemetry Simulator */
-    .sim-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .sim-btn {
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      cursor: pointer;
-      border: 1px solid var(--border-bright);
-      background: var(--bg-card-2);
-      color: var(--text);
-      transition: all 0.15s ease;
-    }
-
-    .sim-btn.normal.active { background: var(--emerald-bg); border-color: var(--emerald); color: #34d399; }
-    .sim-btn.knock.active, .sim-btn.heat.active { background: var(--crimson-bg); border-color: var(--crimson); color: #f87171; }
-
-    .sim-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 1.6fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 900px) {
-      .sim-grid { grid-template-columns: 1fr; }
-    }
-
-    .kpi-mini-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .kpi-box {
-      background: var(--bg-card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-
-    .kpi-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-dim);
-      font-weight: 700;
-    }
-
-    .kpi-num {
-      font-family: var(--mono);
-      font-size: 1.55rem;
-      font-weight: 800;
-      margin-top: 4px;
-      color: #f8fafc;
-    }
-
-    .status-pill {
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-family: var(--mono);
-      font-size: 0.88rem;
-      font-weight: 800;
-      margin-top: 6px;
-    }
-
-    .status-pill.normal { background: var(--emerald-bg); color: #34d399; border: 1px solid var(--emerald); }
-    .status-pill.abnormal { background: var(--crimson-bg); color: #f87171; border: 1px solid var(--crimson); }
-
-    .hw-indicators {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      background: var(--bg-card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.83rem;
-      margin-bottom: 12px;
-    }
-
-    .led {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      display: inline-block;
-      margin-right: 5px;
-      background: #334155;
-    }
-
-    .led.green-on { background: #10b981; box-shadow: 0 0 10px #10b981; }
-    .led.red-on { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
-    .led.buzzer-on { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
-
-    .json-preview {
-      background: #060a12;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: #7dd3fc;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
-
-    .chart-wrap {
-      background: #080d18;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+    .chart-card {
       display: flex;
       flex-direction: column;
+      gap: 8px;
+    }
+
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
+      align-items: center;
+      gap: 6px;
     }
 
-    canvas {
+    .chart-legend {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
       width: 100%;
-      height: 255px;
+      flex: 1;
+      min-height: 270px;
+    }
+
+    #trendCanvas {
+      width: 100%;
+      height: 100%;
+      min-height: 270px;
       display: block;
     }
 
-    /* Circuit & Pinout */
-    .circuit-frame {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 10px;
-      border: 2px solid var(--border-bright);
+    .ds-column {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ds-card {
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ds-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ds-readout { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .ds-blue { font-size: 14px; font-weight: 800; color: var(--brand-blue); }
+
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      gap: 2px;
+      height: 12px;
+    }
+
+    .seg-slot {
+      border-radius: 3px;
+      background: var(--border-soft);
+    }
+    .seg-slot.lit { background: var(--brand-blue); }
+
+    .sev-track {
+      height: 10px;
+      border-radius: 6px;
+      background: var(--border-soft);
       overflow: hidden;
-      margin-bottom: 20px;
     }
 
-    .circuit-frame svg {
-      display: block;
-      width: 100%;
-      height: auto;
+    .sev-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 6px;
+      background: var(--crimson);
+      transition: width 0.25s ease;
     }
 
+    /* Telemetry Log Table */
     .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--bg-card-2);
+      margin-top: 8px;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 250px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 12.5px;
     }
 
-    th, td {
-      padding: 11px 14px;
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--text-header);
+      font-weight: 700;
+      height: 36px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border-card);
       text-align: left;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
+      white-space: nowrap;
     }
 
-    th {
-      background: #0d1629;
-      color: var(--cyan);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-weight: 800;
-    }
+    thead th.num, tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    thead th.center, tbody td.center { text-align: center; }
 
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(56, 189, 248, 0.04); }
+    tbody tr { height: 34px; border-bottom: 1px solid var(--border-soft); }
+    tbody tr:nth-child(even) { background: var(--bg-subtle); }
+    tbody tr:hover { background: var(--brand-blue-fill); }
+    tbody td { padding: 4px 10px; white-space: nowrap; }
 
-    code {
-      font-family: var(--mono);
-      font-size: 0.85em;
-      background: rgba(59, 130, 246, 0.14);
-      color: #93c5fd;
-      padding: 2px 6px;
-      border-radius: 5px;
-    }
-
-    .grade-badge {
-      display: inline-block;
-      min-width: 28px;
-      text-align: center;
-      font-family: var(--mono);
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-    }
-
-    .grade-3 { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }
-    .grade-2 { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.45); }
-    .grade-1 { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
-
-    footer {
-      border-top: 1px solid var(--border);
-      margin-top: 32px;
-      padding: 24px 0 36px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.9rem;
+    /* Footer */
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
     }
   </style>
 </head>
 <body>
-
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>MOTORSENSE AI</span>
-      </div>
-      <nav class="nav-links">
-        <a href="#architecture">Architecture</a>
-        <a href="#simulator">Live Simulator</a>
-        <a href="#hardware">Circuit &amp; Pinout</a>
-        <a href="#po-pso">RIT PO &amp; PSO</a>
-        <a href="https://github.com/yokeshwaranarunachalam/MotorSense-AI" target="_blank" rel="noopener">GitHub Repo ↗</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- 1. Hero Banner -->
-    <section class="hero">
-      <div class="academic-strip">
-        <span class="chip emerald">ESP32-WROOM-32D • I2S + 1-Wire</span>
-        <span class="chip">Java 17 • RMI • JDBC/MySQL • Swing</span>
-        <span class="chip slate">Zero-Dependency Showcase</span>
-      </div>
-
-      <h1><span>MotorSense AI</span>: Real-Time Acoustic and Thermal Engine Anomaly Detection System</h1>
-      <p class="hero-sub">
-        An industrial-grade embedded telemetry and anomaly monitoring platform streaming 16 kHz I2S acoustic RMS energy and DS18B20 thermal probe readings from an ESP32 node over WiFi HTTP into a Java RMI microservice backed by custom from-scratch data structures, MySQL JDBC persistence, and a 50 FPS Swing cockpit.
-      </p>
-
-      <div class="hero-meta-grid">
-        <div class="meta-card">
-          <div class="meta-label">Student Name</div>
-          <div class="meta-val">YOKESHWARAN A</div>
+  <div class="app-shell">
+    <!-- Top Header & Toolbar -->
+    <header class="card header-card">
+      <div class="header-row">
+        <div class="brand-group">
+          <h1 class="app-title">MOTORSENSE AI</h1>
+          <span class="pill blue">RMI • JDBC • DS</span>
+          <span class="pill" id="modeBadge">YOKESHWARAN A • 2117250020528</span>
         </div>
-        <div class="meta-card">
-          <div class="meta-label">Register Number</div>
-          <div class="meta-val" style="font-family: var(--mono);">2117250020528</div>
-        </div>
-        <div class="meta-card">
-          <div class="meta-label">Institution &amp; Department</div>
-          <div class="meta-val">Rajalakshmi Institute of Technology (RIT), Chennai — B.E. CSE</div>
-        </div>
-        <div class="meta-card">
-          <div class="meta-label">Source Repository</div>
-          <div class="meta-val"><a href="https://github.com/yokeshwaranarunachalam/MotorSense-AI" target="_blank" rel="noopener">yokeshwaranarunachalam/MotorSense-AI ↗</a></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="api-chip" title="Gateway HTTP endpoint (auto-connects when Docker/local backend is running)">
+            <span>Gateway:</span>
+            <input id="apiBaseInput" class="api-input" value="http://localhost:8080" />
+          </label>
+          <span class="pill" id="connectionPill">CONNECTING...</span>
         </div>
       </div>
 
-      <div class="hero-actions">
-        <a class="btn primary" href="#simulator">▶ Launch Live Telemetry Simulator</a>
-        <a class="btn" href="#hardware">⚡ View Circuit Diagram &amp; Pinout</a>
-        <a class="btn" href="https://github.com/yokeshwaranarunachalam/MotorSense-AI" target="_blank" rel="noopener">⌥ Inspect Source on GitHub</a>
+      <div class="header-row">
+        <div class="subtitle">Intelligent Engine Abnormality Detection — Temperature &amp; Acoustic Telemetry Monitor</div>
+        <div class="toolbar">
+          <button class="btn" id="demoSimBtn" title="Toggle 1 Hz telemetry stream (Space)">Demo Simulator: OFF  [Space]</button>
+          <button class="btn danger" id="injectBtn" title="Inject 118.5 °C abnormal reading (A)">Inject Anomaly Spike  [A]</button>
+          <button class="btn" id="exportBtn" title="Download loaded readings as CSV (E)">Export CSV  [E]</button>
+        </div>
       </div>
-    </section>
+    </header>
 
-    <!-- 2. System Architecture Pipeline -->
-    <section id="architecture">
-      <div class="sec-header">
+    <!-- Row 1: 4 Equal KPI Cards -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <h2 class="card-title">System Health Status</h2>
+        <span class="pill health-pill-lg" id="healthBadge">INITIALIZING</span>
         <div>
-          <h2 class="sec-title">End-to-End Distributed Architecture</h2>
-          <p class="sec-desc">Click any stage below to inspect its exact runtime contract, port, and underlying data structures.</p>
+          <div class="kpi-sub" id="healthDetail">Checking telemetry stream...</div>
+          <div class="kpi-meta" id="healthTimestamp">Last Packet: --:--:--</div>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="pipeline-grid" id="pipelineGrid">
-          <div class="pipe-node active" data-stage="esp32">
-            <div class="pipe-step">STAGE 01 • EDGE NODE</div>
-            <div class="pipe-title">ESP32-WROOM-32D</div>
-            <div class="pipe-sub">INMP441 I2S (16 kHz) + DS18B20 (GPIO 19) • 15s baseline calibration</div>
-          </div>
-          <div class="pipe-node" data-stage="http">
-            <div class="pipe-step">STAGE 02 • TRANSPORT</div>
-            <div class="pipe-title">WiFi HTTP POST</div>
-            <div class="pipe-sub"><code>/api/readings</code> on Port <code>8080</code> • 1 Hz JSON telemetry</div>
-          </div>
-          <div class="pipe-node" data-stage="gateway">
-            <div class="pipe-step">STAGE 03 • INGESTION</div>
-            <div class="pipe-title">Java HTTP Gateway</div>
-            <div class="pipe-sub">Strict schema validation (400) &amp; RMI auto-reconnect (502 → 201)</div>
-          </div>
-          <div class="pipe-node" data-stage="rmi">
-            <div class="pipe-step">STAGE 04 • CORE RMI</div>
-            <div class="pipe-title">Java RMI Server</div>
-            <div class="pipe-sub">Port <code>1099</code> • Circular Queue, Max-Heap, LIFO Alert Stack &amp; Hash Table</div>
-          </div>
-          <div class="pipe-node" data-stage="swing">
-            <div class="pipe-step">STAGE 05 • CLIENT UI</div>
-            <div class="pipe-title">Swing Cockpit &amp; MySQL</div>
-            <div class="pipe-sub">50 FPS <code>Graphics2D</code> gauges + JDBC <code>PreparedStatement</code> persistence</div>
-          </div>
+      <div class="card kpi-card">
+        <h2 class="card-title">Engine Temperature (20–140 °C)</h2>
+        <div class="canvas-box">
+          <canvas id="gaugeCanvas" width="230" height="122"></canvas>
         </div>
-
-        <div class="pipe-detail" id="pipeDetail"></div>
+        <div class="kpi-meta" id="tempDeltaLabel" style="text-align:center;">Waiting for 60-pt avg...</div>
       </div>
-    </section>
 
-    <!-- 3. Interactive Live Telemetry Simulator -->
-    <section id="simulator">
-      <div class="sec-header">
-        <div>
-          <h2 class="sec-title">Interactive Live Telemetry Simulator</h2>
-          <p class="sec-desc">Test edge classification thresholds (<code>temp &gt; 34.0 °C</code> or <code>RMS &gt; 4.0 × rmsBase</code>) directly in the browser.</p>
+      <div class="card kpi-card">
+        <h2 class="card-title">Acoustic RMS &amp; AI Confidence</h2>
+        <div class="canvas-box">
+          <canvas id="acousticCanvas" width="275" height="132"></canvas>
         </div>
       </div>
 
-      <div class="panel">
-        <div class="sim-controls">
-          <button class="sim-btn normal active" id="btnNormal" onclick="setSimMode('normal')">● Simulate Normal Idle</button>
-          <button class="sim-btn knock" id="btnKnock" onclick="setSimMode('knock')">▲ Simulate Acoustic Knock (&gt;4.0x RMS)</button>
-          <button class="sim-btn heat" id="btnHeat" onclick="setSimMode('heat')">🔥 Simulate Overheating (&gt;34.0 °C)</button>
-        </div>
-
-        <div class="sim-grid">
+      <div class="card kpi-card">
+        <h2 class="card-title">Session Telemetry Counts</h2>
+        <div class="counts-grid">
           <div>
-            <div class="kpi-mini-grid">
-              <div class="kpi-box">
-                <div class="kpi-label">Engine Temp (DS18B20)</div>
-                <div class="kpi-num" id="simTemp">30.8 °C</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label">Acoustic RMS (INMP441)</div>
-                <div class="kpi-num" id="simRms">0.0442</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label">Classification</div>
-                <div><span class="status-pill normal" id="simStatus">NORMAL</span></div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label">Model Confidence</div>
-                <div class="kpi-num" id="simConf">0.96</div>
-              </div>
-            </div>
-
-            <div class="hw-indicators">
-              <span><span class="led green-on" id="ledGreen"></span>Green LED (GPIO 16)</span>
-              <span><span class="led" id="ledRed"></span>Red LED (GPIO 17)</span>
-              <span><span class="led" id="ledBuzzer"></span>BC547 Buzzer (GPIO 27)</span>
-            </div>
-
-            <div class="json-preview" id="simJson"></div>
+            <div class="count-val" id="totalCount">0</div>
+            <div class="count-lbl">Total</div>
           </div>
-
-          <div class="chart-wrap">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:0.82rem;color:var(--text-muted);">
-              <span><strong style="color:#f8fafc;">Scrolling Dual-Trace Telemetry</strong> (Blue: Temp °C | Cyan: Acoustic RMS ×100)</span>
-              <span style="font-family:var(--mono);color:#f87171;">Limits: 34.0 °C / 4.0× Base</span>
-            </div>
-            <canvas id="simCanvas" width="680" height="255"></canvas>
+          <div>
+            <div class="count-val" style="color:var(--emerald-dark);" id="normalCount">0</div>
+            <div class="count-lbl">Normal</div>
           </div>
+          <div>
+            <div class="count-val" style="color:var(--crimson-dark);" id="abnormalCount">0</div>
+            <div class="count-lbl">Abnormal</div>
+          </div>
+        </div>
+        <div class="kpi-sub" id="anomalyRateLabel">Anomaly Rate: 0.0%</div>
+      </div>
+    </section>
+
+    <!-- Row 2: Split Analytics Workspace (62% Chart / 38% DS Inspector) -->
+    <section class="split-grid">
+      <div class="card chart-card">
+        <div class="chart-header">
+          <h2 class="card-title">Live Engine Temperature Trend (60-Point Window)</h2>
+          <span class="chart-legend">Hover for Tooltip • Blue: Trend • Dashed Red: 110.0 °C Limit</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="trendCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="ds-column">
+        <!-- Circular Queue -->
+        <div class="card ds-card">
+          <div class="ds-top">
+            <h2 class="card-title">Circular Queue (Ring Buffer • O(1))</h2>
+            <span class="ds-readout" id="queueOccupancy">0 / 60 slots</span>
+          </div>
+          <div class="seg-bar" id="segBar"></div>
+          <div class="ds-blue" id="queueAvg">Moving Avg: --.- °C</div>
+        </div>
+
+        <!-- Max-Heap -->
+        <div class="card ds-card">
+          <div class="ds-top">
+            <h2 class="card-title">Max-Heap (Priority Queue • O(log n))</h2>
+            <span class="ds-readout" style="color:var(--text-secondary);" id="heapCount">Critical Peaks: 0</span>
+          </div>
+          <div class="sev-track"><div class="sev-fill" id="heapBarFill"></div></div>
+          <div><span class="pill" id="heapPeakBadge">Heap empty — no abnormal peaks</span></div>
+        </div>
+
+        <!-- Alert Stack -->
+        <div class="card ds-card">
+          <div class="ds-top">
+            <h2 class="card-title">Alert Stack (LIFO Triage • O(1))</h2>
+            <span class="pill" id="stackPendingBadge">0 Pending</span>
+          </div>
+          <div class="ds-readout" id="stackTopLabel">Top Alert: None pending</div>
+          <button class="btn danger" id="ackBtn" disabled>Acknowledge Top Alert (Pop)  [P]</button>
+        </div>
+
+        <!-- Device Hash Table -->
+        <div class="card ds-card">
+          <div class="ds-top">
+            <h2 class="card-title">Device Hash Table (Chaining • O(1))</h2>
+            <span class="ds-readout" id="hashActiveCount">Active: 0</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="pill" id="hashDeviceBadge">No Active Node</span>
+            <span class="pill" id="hashSourceBadge">IDLE</span>
+          </div>
+          <div class="kpi-meta" id="hashDeviceDetail">Latest Telemetry: --</div>
         </div>
       </div>
     </section>
 
-    <!-- 4. Hardware Circuit Diagram & 38-Pin Pinout -->
-    <section id="hardware">
-      <div class="sec-header">
-        <div>
-          <h2 class="sec-title">Hardware Schematic &amp; 38-Pin ESP32-WROOM-32D Pinout</h2>
-          <p class="sec-desc">Exact breadboard wiring matching <code>esp32/motorsense_normal/motorsense_normal.ino</code>.</p>
-        </div>
-        <button class="btn" onclick="downloadCircuitPNG()">⬇ Download High-Res PNG</button>
-      </div>
-
-      <div class="circuit-frame">
-        <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 980" width="1400" height="980">
-          <rect width="1400" height="980" fill="#FFFFFF" />
-          <text x="36" y="42" font-size="23" font-weight="800" fill="#111111">YOKESHWARAN A</text>
-          <text x="1364" y="42" font-size="23" font-weight="800" fill="#111111" text-anchor="end">Reg. No: 2117250020528</text>
-          <rect x="360" y="64" width="680" height="58" rx="14" fill="#0B2545" />
-          <text x="700" y="102" font-size="28" font-weight="700" fill="#FFFFFF" text-anchor="middle">MotorSense AI (Circuit Diagram)</text>
-
-          <!-- Power Bus Rails -->
-          <line x1="370" y1="225" x2="370" y2="815" stroke="#E53935" stroke-width="4" />
-          <line x1="342" y1="325" x2="342" y2="850" stroke="#1E1E1E" stroke-width="4" />
-
-          <!-- Power Supply Box -->
-          <rect x="36" y="785" width="255" height="92" rx="14" fill="#FCE8E8" stroke="#222222" stroke-width="2.5" />
-          <text x="163" y="818" font-size="18" font-weight="700" fill="#111111" text-anchor="middle">3.3V / 5V Power Supply</text>
-          <text x="163" y="842" font-size="16" font-weight="500" fill="#222222" text-anchor="middle">(from ESP32 USB</text>
-          <text x="163" y="863" font-size="16" font-weight="500" fill="#222222" text-anchor="middle">or 3.3V Regulator)</text>
-          <line x1="291" y1="815" x2="370" y2="815" stroke="#E53935" stroke-width="4" />
-          <circle cx="370" cy="815" r="5" fill="#E53935" />
-          <line x1="291" y1="850" x2="342" y2="850" stroke="#1E1E1E" stroke-width="4" />
-          <circle cx="342" cy="850" r="5" fill="#1E1E1E" />
-
-          <!-- INMP441 Microphone -->
-          <text x="155" y="168" font-size="20" font-weight="700" fill="#111111" text-anchor="middle">INMP441 Microphone</text>
-          <text x="155" y="192" font-size="18" font-weight="700" fill="#111111" text-anchor="middle">(I2S MEMS)</text>
-          <rect x="65" y="205" width="180" height="175" rx="12" fill="#1E5AA8" stroke="#103466" stroke-width="3" />
-          <circle cx="132" cy="292" r="46" fill="#2B2B2B" stroke="#D4AF37" stroke-width="5" />
-          <circle cx="132" cy="292" r="10" fill="#111111" />
-          <text x="234" y="230" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">VDD</text>
-          <text x="234" y="255" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">SD</text>
-          <text x="234" y="280" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">WS</text>
-          <text x="234" y="305" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">SCK</text>
-          <text x="234" y="330" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">GND</text>
-          <text x="234" y="355" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="end">L/R</text>
-
-          <line x1="245" y1="225" x2="370" y2="225" stroke="#E53935" stroke-width="4" />
-          <circle cx="370" cy="225" r="5" fill="#E53935" />
-          <line x1="245" y1="250" x2="450" y2="250" stroke="#1E88E5" stroke-width="4" />
-          <polyline points="245,275 415,275 415,295 450,295" fill="none" stroke="#00ACC1" stroke-width="4" />
-          <polyline points="245,300 400,300 400,340 450,340" fill="none" stroke="#8E24AA" stroke-width="4" />
-          <line x1="245" y1="325" x2="342" y2="325" stroke="#1E1E1E" stroke-width="4" />
-          <circle cx="342" cy="325" r="5" fill="#1E1E1E" />
-          <polyline points="245,350 310,350 310,325" fill="none" stroke="#1E1E1E" stroke-width="4" />
-          <circle cx="310" cy="325" r="5" fill="#1E1E1E" />
-
-          <!-- DS18B20 Temp Probe -->
-          <text x="150" y="510" font-size="20" font-weight="700" fill="#111111" text-anchor="middle">DS18B20 Temp Probe</text>
-          <rect x="36" y="555" width="135" height="28" rx="14" fill="#B0BEC5" stroke="#455A64" stroke-width="2.5" />
-          <rect x="155" y="553" width="38" height="32" rx="4" fill="#263238" />
-          <text x="232" y="548" font-size="14" font-weight="700" fill="#C62828">VCC</text>
-          <text x="232" y="566" font-size="14" font-weight="700" fill="#EF6C00">DATA</text>
-          <text x="232" y="598" font-size="14" font-weight="700" fill="#1E1E1E">GND</text>
-          <line x1="193" y1="556" x2="370" y2="556" stroke="#E53935" stroke-width="4" />
-          <circle cx="370" cy="556" r="5" fill="#E53935" />
-          <polyline points="193,569 415,569 415,470 450,470" fill="none" stroke="#FB8C00" stroke-width="4" />
-          <polyline points="193,582 342,582" fill="none" stroke="#1E1E1E" stroke-width="4" />
-          <circle cx="342" cy="582" r="5" fill="#1E1E1E" />
-
-          <!-- 4.7k Pull-up Resistor -->
-          <line x1="370" y1="495" x2="415" y2="495" stroke="#E53935" stroke-width="3.5" />
-          <circle cx="370" cy="495" r="5" fill="#E53935" />
-          <line x1="415" y1="495" x2="415" y2="508" stroke="#E53935" stroke-width="3" />
-          <rect x="407" y="508" width="16" height="38" rx="3" fill="#FFF3E0" stroke="#333333" stroke-width="2" />
-          <line x1="415" y1="546" x2="415" y2="569" stroke="#FB8C00" stroke-width="3" />
-          <circle cx="415" cy="569" r="5" fill="#FB8C00" />
-          <text x="398" y="525" font-size="14" font-weight="700" fill="#111111" text-anchor="end">4.7kΩ</text>
-          <text x="398" y="542" font-size="13" font-weight="600" fill="#333333" text-anchor="end">pull-up</text>
-
-          <!-- ESP32 Center DevKit -->
-          <text x="690" y="165" font-size="22" font-weight="800" fill="#111111" text-anchor="middle">ESP32</text>
-          <text x="690" y="191" font-size="20" font-weight="700" fill="#111111" text-anchor="middle">(DevKit V1 - 38 Pin)</text>
-          <rect x="565" y="205" width="250" height="445" rx="14" fill="#1E1E1E" stroke="#000000" stroke-width="3" />
-          <rect x="595" y="218" width="190" height="42" fill="#2A2A2A" stroke="#555555" stroke-width="1.5" />
-          <path d="M610,250 L610,228 L645,228 L645,245 L680,245 L680,228 L715,228 L715,245 L750,245 L750,228 L770,228" fill="none" stroke="#C5A059" stroke-width="3" />
-          <rect x="605" y="268" width="170" height="190" rx="6" fill="#BDBDBD" stroke="#757575" stroke-width="2" />
-          <text x="690" y="330" font-size="18" font-weight="700" fill="#424242" text-anchor="middle">ESP-WROOM-32</text>
-          <text x="690" y="368" font-size="26" font-weight="800" fill="#424242" text-anchor="middle">CE</text>
-          <rect x="598" y="575" width="28" height="28" rx="4" fill="#424242" stroke="#9E9E9E" stroke-width="1.5" />
-          <circle cx="612" cy="589" r="7" fill="#E0E0E0" />
-          <rect x="754" y="575" width="28" height="28" rx="4" fill="#424242" stroke="#9E9E9E" stroke-width="1.5" />
-          <circle cx="768" cy="589" r="7" fill="#E0E0E0" />
-          <rect x="662" y="618" width="56" height="40" rx="4" fill="#CFD8DC" stroke="#455A64" stroke-width="2" />
-
-          <!-- Left GPIO Badges -->
-          <rect x="450" y="236" width="90" height="28" rx="6" fill="#E3F2FD" stroke="#1E88E5" stroke-width="2" />
-          <text x="495" y="255" font-size="15" font-weight="800" fill="#0D47A1" text-anchor="middle">GPIO33</text>
-          <line x1="540" y1="250" x2="575" y2="250" stroke="#1E88E5" stroke-width="4" />
-          <circle cx="575" cy="250" r="5" fill="#FFD54F" />
-
-          <rect x="450" y="281" width="90" height="28" rx="6" fill="#E0F7FA" stroke="#00ACC1" stroke-width="2" />
-          <text x="495" y="300" font-size="15" font-weight="800" fill="#006064" text-anchor="middle">GPIO25</text>
-          <line x1="540" y1="295" x2="575" y2="295" stroke="#00ACC1" stroke-width="4" />
-          <circle cx="575" cy="295" r="5" fill="#FFD54F" />
-
-          <rect x="450" y="326" width="90" height="28" rx="6" fill="#F3E5F5" stroke="#8E24AA" stroke-width="2" />
-          <text x="495" y="345" font-size="15" font-weight="800" fill="#4A148C" text-anchor="middle">GPIO26</text>
-          <line x1="540" y1="340" x2="575" y2="340" stroke="#8E24AA" stroke-width="4" />
-          <circle cx="575" cy="340" r="5" fill="#FFD54F" />
-
-          <rect x="450" y="456" width="90" height="28" rx="6" fill="#FFF3E0" stroke="#FB8C00" stroke-width="2" />
-          <text x="495" y="475" font-size="15" font-weight="800" fill="#E65100" text-anchor="middle">GPIO19</text>
-          <line x1="540" y1="470" x2="575" y2="470" stroke="#FB8C00" stroke-width="4" />
-          <circle cx="575" cy="470" r="5" fill="#FFD54F" />
-
-          <!-- Right GPIO Badges -->
-          <circle cx="805" cy="250" r="5" fill="#FFD54F" />
-          <line x1="805" y1="250" x2="840" y2="250" stroke="#2E7D32" stroke-width="4" />
-          <rect x="840" y="236" width="90" height="28" rx="6" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2" />
-          <text x="885" y="255" font-size="15" font-weight="800" fill="#1B5E20" text-anchor="middle">GPIO16</text>
-
-          <circle cx="805" cy="350" r="5" fill="#FFD54F" />
-          <line x1="805" y1="350" x2="840" y2="350" stroke="#C62828" stroke-width="4" />
-          <rect x="840" y="336" width="90" height="28" rx="6" fill="#FFEBEE" stroke="#C62828" stroke-width="2" />
-          <text x="885" y="355" font-size="15" font-weight="800" fill="#B71C1C" text-anchor="middle">GPIO17</text>
-
-          <circle cx="805" cy="485" r="5" fill="#FFD54F" />
-          <line x1="805" y1="485" x2="840" y2="485" stroke="#6D4C41" stroke-width="4" />
-          <rect x="840" y="471" width="90" height="28" rx="6" fill="#EFEBE9" stroke="#6D4C41" stroke-width="2" />
-          <text x="885" y="490" font-size="15" font-weight="800" fill="#3E2723" text-anchor="middle">GPIO27</text>
-
-          <!-- Green LED -->
-          <text x="1115" y="210" font-size="19" font-weight="800" fill="#1B5E20" text-anchor="middle">Green LED = NORMAL (GPIO 16)</text>
-          <line x1="930" y1="250" x2="975" y2="250" stroke="#2E7D32" stroke-width="4" />
-          <rect x="975" y="241" width="66" height="18" rx="4" fill="#F5F5F5" stroke="#222222" stroke-width="2" />
-          <text x="1008" y="233" font-size="15" font-weight="700" fill="#111111" text-anchor="middle">220 Ω</text>
-          <line x1="1041" y1="250" x2="1085" y2="250" stroke="#2E7D32" stroke-width="4" />
-          <text x="1074" y="242" font-size="15" font-weight="800" fill="#111111">+</text>
-          <circle cx="1105" cy="250" r="20" fill="#2E7D32" stroke="#1B5E20" stroke-width="2.5" />
-          <text x="1132" y="242" font-size="16" font-weight="800" fill="#111111">-</text>
-          <polyline points="1125,250 1175,250 1175,272" fill="none" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1158" y1="272" x2="1192" y2="272" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1164" y1="279" x2="1186" y2="279" stroke="#1E1E1E" stroke-width="3" />
-          <line x1="1170" y1="286" x2="1180" y2="286" stroke="#1E1E1E" stroke-width="2.5" />
-
-          <!-- Red LED -->
-          <text x="1115" y="312" font-size="19" font-weight="800" fill="#B71C1C" text-anchor="middle">Red LED = ABNORMAL (GPIO 17)</text>
-          <line x1="930" y1="350" x2="975" y2="350" stroke="#C62828" stroke-width="4" />
-          <rect x="975" y="341" width="66" height="18" rx="4" fill="#F5F5F5" stroke="#222222" stroke-width="2" />
-          <text x="1008" y="333" font-size="15" font-weight="700" fill="#111111" text-anchor="middle">220 Ω</text>
-          <line x1="1041" y1="350" x2="1085" y2="350" stroke="#C62828" stroke-width="4" />
-          <text x="1074" y="342" font-size="15" font-weight="800" fill="#111111">+</text>
-          <circle cx="1105" cy="350" r="20" fill="#D32F2F" stroke="#8E0000" stroke-width="2.5" />
-          <text x="1132" y="342" font-size="16" font-weight="800" fill="#111111">-</text>
-          <polyline points="1125,350 1175,350 1175,372" fill="none" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1158" y1="372" x2="1192" y2="372" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1164" y1="379" x2="1186" y2="379" stroke="#1E1E1E" stroke-width="3" />
-          <line x1="1170" y1="386" x2="1180" y2="386" stroke="#1E1E1E" stroke-width="2.5" />
-
-          <!-- Active Buzzer + BC547 Driver -->
-          <line x1="930" y1="485" x2="965" y2="485" stroke="#6D4C41" stroke-width="4" />
-          <rect x="965" y="476" width="60" height="18" rx="4" fill="#F5F5F5" stroke="#222222" stroke-width="2" />
-          <text x="995" y="468" font-size="15" font-weight="700" fill="#111111" text-anchor="middle">1 kΩ</text>
-          <line x1="1025" y1="485" x2="1062" y2="485" stroke="#6D4C41" stroke-width="4" />
-          <circle cx="1085" cy="485" r="28" fill="#FAFAFA" stroke="#222222" stroke-width="2.5" />
-          <line x1="1074" y1="471" x2="1074" y2="499" stroke="#111111" stroke-width="3.5" />
-          <line x1="1062" y1="485" x2="1074" y2="485" stroke="#111111" stroke-width="3" />
-          <line x1="1074" y1="478" x2="1096" y2="464" stroke="#111111" stroke-width="3" />
-          <line x1="1074" y1="492" x2="1096" y2="506" stroke="#111111" stroke-width="3" />
-          <polygon points="1096,506 1085,505 1091,497" fill="#111111" />
-          <text x="1050" y="476" font-size="14" font-weight="800" fill="#111111">B</text>
-          <text x="1082" y="452" font-size="14" font-weight="800" fill="#111111">C</text>
-          <text x="1080" y="527" font-size="14" font-weight="800" fill="#111111">E</text>
-          <text x="1032" y="532" font-size="16" font-weight="700" fill="#111111" text-anchor="end">BC547</text>
-          <text x="1032" y="550" font-size="14" font-weight="600" fill="#333333" text-anchor="end">NPN Driver</text>
-          <line x1="1096" y1="506" x2="1096" y2="545" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1079" y1="545" x2="1113" y2="545" stroke="#1E1E1E" stroke-width="3.5" />
-          <line x1="1085" y1="552" x2="1107" y2="552" stroke="#1E1E1E" stroke-width="3" />
-          <line x1="1091" y1="559" x2="1101" y2="559" stroke="#1E1E1E" stroke-width="2.5" />
-          <polyline points="1096,464 1096,455 1175,455" fill="none" stroke="#1E1E1E" stroke-width="3.5" />
-
-          <circle cx="1210" cy="442" r="34" fill="#212121" stroke="#000000" stroke-width="3" />
-          <circle cx="1210" cy="442" r="10" fill="#757575" />
-          <text x="1184" y="432" font-size="16" font-weight="800" fill="#FFFFFF">+</text>
-          <text x="1186" y="460" font-size="18" font-weight="800" fill="#FFFFFF">-</text>
-          <polyline points="1178,426 1145,426 1145,398" fill="none" stroke="#E53935" stroke-width="3.5" />
-          <line x1="1130" y1="398" x2="1160" y2="398" stroke="#E53935" stroke-width="4" />
-          <text x="1145" y="390" font-size="15" font-weight="800" fill="#C62828" text-anchor="middle">5V (VIN)</text>
-          <text x="1310" y="438" font-size="18" font-weight="800" fill="#111111" text-anchor="middle">Active</text>
-          <text x="1310" y="460" font-size="18" font-weight="800" fill="#111111" text-anchor="middle">Buzzer</text>
-
-          <!-- Connection Summary Table -->
-          <rect x="705" y="675" width="355" height="272" rx="12" fill="#FFFFFF" stroke="#0B2545" stroke-width="2.5" />
-          <path d="M705,687 Q705,675 717,675 L1048,675 Q1060,675 1060,687 L1060,715 L705,715 Z" fill="#0B2545" />
-          <text x="882" y="702" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">Connection Summary</text>
-          <g font-size="15" font-weight="700" fill="#111111">
-            <text x="722" y="740">DS18B20 DATA</text><text x="885" y="740">→</text><text x="915" y="740">GPIO19 (4.7kΩ)</text>
-            <text x="722" y="768">INMP441 SD</text><text x="885" y="768">→</text><text x="915" y="768">GPIO33</text>
-            <text x="722" y="796">INMP441 WS</text><text x="885" y="796">→</text><text x="915" y="796">GPIO25</text>
-            <text x="722" y="824">INMP441 SCK</text><text x="885" y="824">→</text><text x="915" y="824">GPIO26</text>
-            <text x="722" y="852">Green LED (+)</text><text x="885" y="852">→</text><text x="915" y="852">GPIO16 (220Ω)</text>
-            <text x="722" y="880">Red LED (+)</text><text x="885" y="880">→</text><text x="915" y="880">GPIO17 (220Ω)</text>
-            <text x="722" y="908">Buzzer (BC547)</text><text x="885" y="908">→</text><text x="915" y="908">GPIO27 (1kΩ)</text>
-          </g>
-
-          <!-- Wire Color Guide -->
-          <rect x="1080" y="675" width="284" height="272" rx="12" fill="#FFFFFF" stroke="#0B2545" stroke-width="2.5" />
-          <path d="M1080,687 Q1080,675 1092,675 L1352,675 Q1364,675 1364,687 L1364,715 L1080,715 Z" fill="#0B2545" />
-          <text x="1222" y="702" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">Wire Color Guide</text>
-          <g font-size="15" font-weight="700" fill="#111111">
-            <line x1="1098" y1="736" x2="1165" y2="736" stroke="#E53935" stroke-width="4.5" /><text x="1178" y="741">3.3V / 5V (VCC)</text>
-            <line x1="1098" y1="768" x2="1165" y2="768" stroke="#1E1E1E" stroke-width="4.5" /><text x="1178" y="773">GND</text>
-            <line x1="1098" y1="800" x2="1165" y2="800" stroke="#FB8C00" stroke-width="4.5" /><text x="1178" y="805">Temp Data (1-Wire)</text>
-            <line x1="1098" y1="832" x2="1120" y2="832" stroke="#1E88E5" stroke-width="4.5" />
-            <line x1="1120" y1="832" x2="1142" y2="832" stroke="#00ACC1" stroke-width="4.5" />
-            <line x1="1142" y1="832" x2="1165" y2="832" stroke="#8E24AA" stroke-width="4.5" /><text x="1178" y="837">I2S Audio Bus</text>
-            <line x1="1098" y1="864" x2="1165" y2="864" stroke="#2E7D32" stroke-width="4.5" /><text x="1178" y="869">Normal LED Signal</text>
-            <line x1="1098" y1="896" x2="1165" y2="896" stroke="#C62828" stroke-width="4.5" /><text x="1178" y="901">Alert LED Signal</text>
-            <line x1="1098" y1="928" x2="1165" y2="928" stroke="#6D4C41" stroke-width="4.5" /><text x="1178" y="933">Buzzer Base Drive</text>
-          </g>
-        </svg>
-      </div>
-
+    <!-- Row 3: Recent Telemetry Log -->
+    <section class="card">
+      <h2 class="card-title">Recent Telemetry Log (Latest 25 Readings)</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Component</th>
-              <th>Signal / Pin</th>
-              <th>ESP32-WROOM-32D Pin</th>
-              <th>Power &amp; Passive Components</th>
+              <th class="num" style="width:65px;">ID</th>
+              <th style="width:105px;">Timestamp</th>
+              <th style="width:160px;">Device ID</th>
+              <th class="num">Engine Temp (°C)</th>
+              <th class="num">Sound RMS</th>
+              <th class="center" style="width:130px;">Status</th>
+              <th class="num">Confidence</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td><strong>DS18B20 Temp Probe</strong></td>
-              <td><code>DATA</code> (1-Wire DQ)</td>
-              <td><code>GPIO 19</code></td>
-              <td><code>4.7 kΩ</code> pull-up resistor to <code>3.3V</code>; <code>VCC → 3.3V</code>, <code>GND → GND</code></td>
-            </tr>
-            <tr>
-              <td><strong>INMP441 I2S Mic</strong></td>
-              <td><code>SD</code> / <code>WS</code> / <code>SCK</code></td>
-              <td><code>GPIO 33</code> / <code>GPIO 25</code> / <code>GPIO 26</code></td>
-              <td><code>VDD → 3.3V</code>, <code>GND → GND</code>, <code>L/R → GND</code> (Left channel)</td>
-            </tr>
-            <tr>
-              <td><strong>Green Status LED</strong></td>
-              <td>Anode (<code>+</code>)</td>
-              <td><code>GPIO 16</code></td>
-              <td><code>220 Ω</code> current-limiting resistor in series; Cathode (<code>-</code>) → <code>GND</code></td>
-            </tr>
-            <tr>
-              <td><strong>Red Alert LED</strong></td>
-              <td>Anode (<code>+</code>)</td>
-              <td><code>GPIO 17</code></td>
-              <td><code>220 Ω</code> current-limiting resistor in series; Cathode (<code>-</code>) → <code>GND</code></td>
-            </tr>
-            <tr>
-              <td><strong>Active Buzzer</strong></td>
-              <td>Transistor Base Drive</td>
-              <td><code>GPIO 27</code></td>
-              <td><code>GPIO 27</code> → <code>1 kΩ</code> → <code>BC547</code> NPN (<code>B</code>), <code>E → GND</code>, <code>C → Buzzer (-)</code>, <code>Buzzer (+) → 5V</code></td>
-            </tr>
-          </tbody>
+          <tbody id="telemetryBody"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- 5. RIT-CSE PO & PSO Mapping Table -->
-    <section id="po-pso">
-      <div class="sec-header">
-        <div>
-          <h2 class="sec-title">RIT-CSE Programme Outcomes (PO1–PO11) &amp; PSO (PSO1–PSO3) Mapping</h2>
-          <p class="sec-desc">Academic outcome alignment for B.E. Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai.</p>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Outcome</th>
-              <th>Description</th>
-              <th>Level</th>
-              <th>MotorSense AI Project Justification</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>PO1</strong></td>
-              <td>Engineering Knowledge</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Applies digital signal processing (I2S RMS), 1-Wire thermometry, Java RMI distributed computing, and custom data structures (<code>O(1)</code> / <code>O(log n)</code>).</td>
-            </tr>
-            <tr>
-              <td><strong>PO2</strong></td>
-              <td>Problem Analysis</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Analyzes early engine fault signatures across acoustic knock spikes (<code>&gt;4.0× rmsBase</code>) and thermal drift (<code>&gt;34.0 °C</code>) to minimize false alarms.</td>
-            </tr>
-            <tr>
-              <td><strong>PO3</strong></td>
-              <td>Design &amp; Development of Solutions</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Designs a full-stack architecture from ESP32 hardware drivers (BC547, I2S, DS18B20) through HTTP Gateway, RMI Server, MySQL schema, and Swing Cockpit.</td>
-            </tr>
-            <tr>
-              <td><strong>PO4</strong></td>
-              <td>Conduct Investigations of Complex Problems</td>
-              <td><span class="grade-badge grade-2">2</span></td>
-              <td>Evaluates 15-second ambient baseline calibration, I2S DMA buffer alignment, and threshold tuning under controlled test-rig anomalies.</td>
-            </tr>
-            <tr>
-              <td><strong>PO5</strong></td>
-              <td>Modern Tool Usage</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Integrates Arduino ESP32 Core, Java 17 <code>HttpServer</code> &amp; RMI, MySQL Connector/J, Python serial data collection, and Edge Impulse TinyML readiness.</td>
-            </tr>
-            <tr>
-              <td><strong>PO6</strong></td>
-              <td>The Engineer and Society</td>
-              <td><span class="grade-badge grade-2">2</span></td>
-              <td>Improves mechanical safety and preventive maintenance by alerting operators early before catastrophic motor overheating or bearing failure.</td>
-            </tr>
-            <tr>
-              <td><strong>PO7</strong></td>
-              <td>Environment and Sustainability</td>
-              <td><span class="grade-badge grade-2">2</span></td>
-              <td>Reduces energy waste, unplanned downtime, and premature motor scrap via continuous predictive condition monitoring.</td>
-            </tr>
-            <tr>
-              <td><strong>PO8</strong></td>
-              <td>Ethics</td>
-              <td><span class="grade-badge grade-2">2</span></td>
-              <td>Enforces parameterized SQL (<code>PreparedStatement</code>), isolated secrets management (<code>secrets.h</code> / <code>config.properties</code>), and transparent reporting of limitations.</td>
-            </tr>
-            <tr>
-              <td><strong>PO9</strong></td>
-              <td>Individual and Team Work</td>
-              <td><span class="grade-badge grade-2">2</span></td>
-              <td>Demonstrates disciplined modular engineering across embedded firmware, backend services, database schemas, and UI visualization.</td>
-            </tr>
-            <tr>
-              <td><strong>PO10</strong></td>
-              <td>Communication</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Presents clear architectural diagrams, circuit schematics, live telemetry visualizers, CSV exports, and structured technical documentation.</td>
-            </tr>
-            <tr>
-              <td><strong>PO11</strong></td>
-              <td>Project Management &amp; Life-Long Learning</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Executed iteratively with living documentation (<code>PROJECT_DETAILS.md</code>), clean-room QA verification, and a documented TinyML upgrade path.</td>
-            </tr>
-            <tr>
-              <td><strong>PSO1</strong></td>
-              <td>Algorithmic &amp; Software Design</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Implements 4 custom from-scratch data structures (<code>CircularReadingQueue</code>, <code>AlertMaxHeap</code>, <code>AlertStack</code>, <code>DeviceHashTable</code>) in live RMI services.</td>
-            </tr>
-            <tr>
-              <td><strong>PSO2</strong></td>
-              <td>IoT, Embedded &amp; Real-Time Systems</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Integrates ESP32-WROOM-32D, I2S MEMS audio, 1-Wire sensors, BC547 hardware alerting, and WiFi telemetry streaming at 1 Hz.</td>
-            </tr>
-            <tr>
-              <td><strong>PSO3</strong></td>
-              <td>Database &amp; Enterprise Application Engineering</td>
-              <td><span class="grade-badge grade-3">3</span></td>
-              <td>Delivers reliable MySQL JDBC persistence, HTTP-to-RMI auto-reconnect fault tolerance, and a responsive Swing desktop monitoring cockpit.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="container">
-      Developed by <strong>YOKESHWARAN A</strong> (Reg. No: <code>2117250020528</code>) | Department of Computer Science and Engineering, Rajalakshmi Institute of Technology, Chennai
-    </div>
-  </footer>
+    <!-- Footer Bar -->
+    <footer class="footer-bar">
+      <span id="footerPollLabel">Last Poll: --:--:-- | Polling: 1.0 s | Shortcuts: [Space] Sim [A] Spike [P] Pop [E] Export</span>
+      <span class="pill" id="toastPill">Ready</span>
+    </footer>
+  </div>
 
   <script>
-    // ---- Architecture Stage Inspector ----
-    const STAGE_INFO = {
-      esp32: "<strong>ESP32-WROOM-32D (esp32-motor-01):</strong> Samples INMP441 at 16 kHz (I2S_NUM_0, GPIO 33/25/26) &amp; DS18B20 (GPIO 19, 10-bit resolution). Performs 15s baseline calibration (rmsBase min 0.04) and triggers ABNORMAL if temp &gt; 34.0 °C or soundRms &gt; 4.0× rmsBase.",
-      http: "<strong>WiFi HTTP POST Transport:</strong> Transmits JSON payload every 1000 ms to <code>http://&lt;SERVER_IP&gt;:8080/api/readings</code> -> <code>{\"deviceId\":\"esp32-motor-01\",\"temperatureC\":30.80,\"soundRms\":0.0442,\"status\":\"NORMAL\",\"confidence\":0.96}</code>.",
-      gateway: "<strong>Java HTTP Gateway (Gateway.java):</strong> Embedded JDK <code>HttpServer</code> on port <code>8080</code>. Validates finite bounds (-40..200 °C, RMS &ge; 0, confidence 0..1), returns HTTP <code>400</code> on malformed payloads, and auto-reconnects stale RMI stubs with zero Gateway restart.",
-      rmi: "<strong>Java RMI Server (MonitorServiceImpl, Port 1099):</strong> Warm-starts from latest 60 readings and updates <code>CircularReadingQueue</code> (O(1) moving avg), <code>AlertMaxHeap</code> (O(log n) peak), <code>AlertStack</code> (O(1) LIFO triage), and <code>DeviceHashTable</code> (O(1) avg).",
-      swing: "<strong>Swing Cockpit &amp; MySQL JDBC:</strong> 50 FPS custom <code>Graphics2D</code> radial gauge, acoustic equalizer, confidence ring, interactive crosshair chart, and <code>PreparedStatement</code> persistence in <code>motorsense.readings</code> (plus <code>--memory</code> mode)."
+    // Build 24 segmented slots for Circular Queue
+    const segBar = document.getElementById("segBar");
+    for (let i = 0; i < 24; i++) {
+      const slot = document.createElement("div");
+      slot.className = "seg-slot";
+      segBar.appendChild(slot);
+    }
+
+    // ---- In-Browser Fallback Data Structures (Mirrors src/motorsense/ds/*.java 1:1) ----
+    const localEngine = {
+      nextId: 1,
+      total: 0,
+      abnormal: 0,
+      recent25: [],
+      queue60: [],
+      runningSum: 0,
+      maxHeap: [],
+      alertStack: [],
+      deviceMap: new Map(),
+
+      push(reading) {
+        const saved = {
+          id: this.nextId++,
+          deviceId: reading.deviceId,
+          temperatureC: Number(reading.temperatureC),
+          soundRms: Number(reading.soundRms),
+          status: String(reading.status).toUpperCase(),
+          confidence: Number(reading.confidence),
+          recordedAt: new Date().toISOString()
+        };
+        this.total++;
+        if (saved.status === "ABNORMAL") this.abnormal++;
+        this.recent25.unshift(saved);
+        if (this.recent25.length > 25) this.recent25.pop();
+
+        if (this.queue60.length >= 60) {
+          const evicted = this.queue60.shift();
+          this.runningSum -= evicted.temperatureC;
+        }
+        this.queue60.push(saved);
+        this.runningSum += saved.temperatureC;
+        this.deviceMap.set(saved.deviceId, saved);
+
+        if (saved.status === "ABNORMAL") {
+          this.heapInsert(saved);
+          this.alertStack.push(saved);
+        }
+        return saved;
+      },
+
+      heapInsert(r) {
+        this.maxHeap.push(r);
+        let i = this.maxHeap.length - 1;
+        while (i > 0) {
+          const p = Math.floor((i - 1) / 2);
+          if (this.cmp(this.maxHeap[i], this.maxHeap[p]) > 0) {
+            [this.maxHeap[i], this.maxHeap[p]] = [this.maxHeap[p], this.maxHeap[i]];
+            i = p;
+          } else break;
+        }
+      },
+
+      cmp(a, b) {
+        if (a.temperatureC !== b.temperatureC) return a.temperatureC - b.temperatureC;
+        if (a.confidence !== b.confidence) return a.confidence - b.confidence;
+        return a.id - b.id;
+      },
+
+      popAlert() {
+        return this.alertStack.length ? this.alertStack.pop() : null;
+      },
+
+      snapshot() {
+        const latest = this.recent25[0] || null;
+        return {
+          ok: true,
+          source: "browser",
+          total: this.total,
+          abnormal: this.abnormal,
+          movingAvgTemp: this.queue60.length ? (this.runningSum / this.queue60.length) : null,
+          queueSize: this.queue60.length,
+          queueCapacity: 60,
+          criticalCount: this.maxHeap.length,
+          unackedCount: this.alertStack.length,
+          activeDevices: this.deviceMap.size,
+          topCritical: this.maxHeap[0] || null,
+          latestDevice: latest ? this.deviceMap.get(latest.deviceId) : null,
+          recent: this.recent25,
+          chronological: [...this.queue60]
+        };
+      }
     };
 
-    document.querySelectorAll(".pipe-node").forEach(node => {
-      node.addEventListener("click", () => {
-        document.querySelectorAll(".pipe-node").forEach(n => n.classList.remove("active"));
-        node.classList.add("active");
-        document.getElementById("pipeDetail").innerHTML = STAGE_INFO[node.dataset.stage];
-      });
+    // Seed initial realistic telemetry for instant standalone preview on GitHub Pages
+    [
+      { deviceId: "esp32-motor-01", temperatureC: 71.4, soundRms: 0.112, status: "NORMAL", confidence: 0.96 },
+      { deviceId: "esp32-motor-01", temperatureC: 73.1, soundRms: 0.128, status: "NORMAL", confidence: 0.95 },
+      { deviceId: "esp32-motor-01", temperatureC: 74.8, soundRms: 0.135, status: "NORMAL", confidence: 0.96 },
+      { deviceId: "esp32-motor-01", temperatureC: 116.4, soundRms: 0.692, status: "ABNORMAL", confidence: 0.94 },
+      { deviceId: "esp32-motor-01", temperatureC: 75.2, soundRms: 0.141, status: "NORMAL", confidence: 0.97 }
+    ].forEach(r => localEngine.push(r));
+
+    // ---- App State & Gateway URL Handling ----
+    const apiInput = document.getElementById("apiBaseInput");
+    const params = new URLSearchParams(window.location.search);
+    const savedApi = params.get("api") || localStorage.getItem("motorsense_api") || "http://localhost:8080";
+    apiInput.value = savedApi;
+    apiInput.addEventListener("change", () => {
+      localStorage.setItem("motorsense_api", apiInput.value.trim());
+      pollDashboard();
     });
-    document.getElementById("pipeDetail").innerHTML = STAGE_INFO.esp32;
 
-    // ---- Interactive Telemetry Simulator ----
-    let simMode = "normal";
-    const history = [];
-    const MAX_POINTS = 48;
-
-    function setSimMode(mode) {
-      simMode = mode;
-      document.getElementById("btnNormal").classList.toggle("active", mode === "normal");
-      document.getElementById("btnKnock").classList.toggle("active", mode === "knock");
-      document.getElementById("btnHeat").classList.toggle("active", mode === "heat");
-      tickSimulator();
+    function apiBase() {
+      return apiInput.value.trim().replace(/\/+$/, "");
     }
 
-    function tickSimulator() {
-      let temp, rms, status, conf;
-      if (simMode === "normal") {
-        temp = 30.2 + (Math.random() - 0.5) * 1.4;
-        rms = 0.042 + Math.random() * 0.014;
-        status = "NORMAL";
-        conf = 0.96;
-      } else if (simMode === "knock") {
-        temp = 31.6 + (Math.random() - 0.5) * 1.0;
-        rms = 0.215 + Math.random() * 0.075; // > 4.0x baseline (0.042 * 4 = 0.168)
-        status = "ABNORMAL";
-        conf = 0.94;
+    let backendLive = false;
+    let simActive = false;
+    let simTick = 0;
+    let simTimer = null;
+    let cachedRecent = [];
+    let currentSnap = localEngine.snapshot();
+
+    // ---- Gauge, Equalizer & Trend Chart Animation State ----
+    let targetTemp = 75.2, dispTemp = 75.2, hasTempData = true;
+    let targetRms = 0.141, targetConf = 0.97, dispConf = 0.97, hasAcData = true;
+    const eqBars = new Array(10).fill(0.12);
+    let animPhase = 0;
+    let hoverPoint = null;
+    let toastTimer = null;
+
+    function showToast(msg, variant) {
+      const el = document.getElementById("toastPill");
+      el.textContent = msg;
+      el.className = "pill " + (variant || "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.textContent = "Ready";
+        el.className = "pill";
+      }, 4200);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? "-" : d.toTimeString().slice(0, 8);
+    }
+
+    // ---- Networking (Auto-Switches Between Live Docker/Java Backend & Browser Fallback) ----
+    async function pollDashboard() {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 900);
+        const res = await fetch(apiBase() + "/api/dashboard", { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const snap = await res.json();
+        if (!snap.ok) throw new Error(snap.error || "RMI unavailable");
+        backendLive = true;
+        currentSnap = snap;
+        renderSnapshot(snap, true);
+      } catch (_) {
+        backendLive = false;
+        currentSnap = localEngine.snapshot();
+        renderSnapshot(currentSnap, false);
+      }
+    }
+
+    async function postReading(reading) {
+      if (backendLive) {
+        try {
+          const res = await fetch(apiBase() + "/api/readings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(reading)
+          });
+          if (res.ok) {
+            await pollDashboard();
+            return await res.json();
+          }
+        } catch (_) { /* fall back */ }
+      }
+      const saved = localEngine.push(reading);
+      currentSnap = localEngine.snapshot();
+      renderSnapshot(currentSnap, false);
+      return saved;
+    }
+
+    async function triggerSpike() {
+      const saved = await postReading({
+        deviceId: "manual-test",
+        temperatureC: 118.5,
+        soundRms: 0.78,
+        status: "ABNORMAL",
+        confidence: 0.96
+      });
+      showToast("Injected anomaly spike #" + (saved.id || "") + " (118.5 °C)", "crimson");
+    }
+
+    async function triggerAck() {
+      if (backendLive) {
+        try {
+          const res = await fetch(apiBase() + "/api/alerts/ack", { method: "POST" });
+          const data = await res.json();
+          if (data.popped) {
+            showToast(`Popped alert: ${data.popped.deviceId} (${data.popped.temperatureC.toFixed(1)} °C)`, "emerald");
+          } else {
+            showToast("Alert Stack is empty", "");
+          }
+          await pollDashboard();
+          return;
+        } catch (_) { /* fall back */ }
+      }
+      const popped = localEngine.popAlert();
+      currentSnap = localEngine.snapshot();
+      renderSnapshot(currentSnap, false);
+      if (popped) {
+        showToast(`Popped alert: ${popped.deviceId} (${popped.temperatureC.toFixed(1)} °C)`, "emerald");
       } else {
-        temp = 35.6 + Math.random() * 2.8; // > 34.0 °C threshold
-        rms = 0.048 + Math.random() * 0.018;
-        status = "ABNORMAL";
-        conf = 0.94;
+        showToast("Alert Stack is empty", "");
       }
-
-      history.push({ temp, rms, status });
-      if (history.length > MAX_POINTS) history.shift();
-
-      document.getElementById("simTemp").textContent = temp.toFixed(1) + " °C";
-      document.getElementById("simRms").textContent = rms.toFixed(4);
-      document.getElementById("simConf").textContent = conf.toFixed(2);
-
-      const pill = document.getElementById("simStatus");
-      pill.textContent = status;
-      pill.className = "status-pill " + (status === "NORMAL" ? "normal" : "abnormal");
-
-      document.getElementById("ledGreen").className = "led" + (status === "NORMAL" ? " green-on" : "");
-      document.getElementById("ledRed").className = "led" + (status === "ABNORMAL" ? " red-on" : "");
-      document.getElementById("ledBuzzer").className = "led" + (status === "ABNORMAL" ? " buzzer-on" : "");
-
-      const payload = {
-        deviceId: "esp32-motor-01",
-        temperatureC: Number(temp.toFixed(2)),
-        soundRms: Number(rms.toFixed(4)),
-        status: status,
-        confidence: conf
-      };
-      document.getElementById("simJson").textContent = "POST /api/readings  →  " + JSON.stringify(payload);
-
-      drawWaveform();
     }
 
-    function drawWaveform() {
-      const canvas = document.getElementById("simCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      const padL = 44, padR = 14, padT = 16, padB = 24;
-      const pw = w - padL - padR;
-      const ph = h - padT - padB;
+    function toggleSim() {
+      simActive = !simActive;
+      const btn = document.getElementById("demoSimBtn");
+      btn.textContent = simActive ? "Demo Simulator: ON  [Space]" : "Demo Simulator: OFF  [Space]";
+      btn.classList.toggle("sim-on", simActive);
 
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#080d18";
-      ctx.fillRect(0, 0, w, h);
+      if (simActive) {
+        simTick = 0;
+        simTimer = setInterval(async () => {
+          const phase = simTick % 21;
+          simTick++;
+          const abnormal = phase >= 15;
+          await postReading({
+            deviceId: "demo-rig-01",
+            temperatureC: Number((abnormal ? 113 + Math.random() * 9 : 68 + Math.random() * 10).toFixed(2)),
+            soundRms: Number((abnormal ? 0.58 + Math.random() * 0.27 : 0.08 + Math.random() * 0.10).toFixed(4)),
+            status: abnormal ? "ABNORMAL" : "NORMAL",
+            confidence: Number((0.91 + Math.random() * 0.07).toFixed(2))
+          });
+        }, 1000);
+        showToast("Demo Simulator active (demo-rig-01 @ 1.0 s)", "blue");
+      } else {
+        clearInterval(simTimer);
+        simTimer = null;
+        showToast("Demo Simulator stopped", "");
+      }
+    }
 
-      // Horizontal grid (15°C to 45°C)
-      ctx.font = "11px ui-monospace, monospace";
-      ctx.strokeStyle = "#1a2742";
-      ctx.lineWidth = 1;
-      for (let t = 20; t <= 40; t += 5) {
-        const y = padT + ph - ((t - 15) / 30) * ph;
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(padL + pw, y);
-        ctx.stroke();
-        ctx.fillStyle = "#64748b";
-        ctx.fillText(t + "°C", 6, y + 4);
+    function exportCsv() {
+      if (!cachedRecent.length) {
+        showToast("No telemetry rows loaded", "amber");
+        return;
+      }
+      const lines = ["id,timestamp,device_id,temperature_c,sound_rms,status,confidence"];
+      cachedRecent.forEach(r => {
+        lines.push(`${r.id},${r.recordedAt || ""},${r.deviceId},${r.temperatureC.toFixed(2)},${r.soundRms.toFixed(4)},${r.status},${r.confidence.toFixed(4)}`);
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+      a.href = url;
+      a.download = `motorsense_export_${stamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`CSV Exported (${cachedRecent.length} rows)`, "emerald");
+    }
+
+    document.getElementById("demoSimBtn").addEventListener("click", toggleSim);
+    document.getElementById("injectBtn").addEventListener("click", triggerSpike);
+    document.getElementById("ackBtn").addEventListener("click", triggerAck);
+    document.getElementById("exportBtn").addEventListener("click", exportCsv);
+
+    window.addEventListener("keydown", e => {
+      if (document.activeElement === apiInput) return;
+      if (e.code === "Space") { e.preventDefault(); toggleSim(); }
+      else if (e.key === "a" || e.key === "A") triggerSpike();
+      else if (e.key === "p" || e.key === "P") {
+        if (!document.getElementById("ackBtn").disabled) triggerAck();
+      }
+      else if (e.key === "e" || e.key === "E") exportCsv();
+    });
+
+    // ---- Render Dashboard Snapshot ----
+    function renderSnapshot(s, isLiveBackend) {
+      cachedRecent = s.recent || [];
+      const connPill = document.getElementById("connectionPill");
+      if (isLiveBackend) {
+        connPill.textContent = `RMI CONNECTED • ${s.rmiHost || "localhost"}:${s.rmiPort || 1099}`;
+        connPill.className = "pill emerald";
+      } else {
+        connPill.textContent = "LIVE BROWSER ENGINE (Start Docker for RMI/MySQL)";
+        connPill.className = "pill blue";
       }
 
-      // 34.0°C Threshold line
-      const ty = padT + ph - ((34.0 - 15) / 30) * ph;
+      const latest = (s.recent && s.recent.length) ? s.recent[0] : null;
+      const healthBadge = document.getElementById("healthBadge");
+      const healthDetail = document.getElementById("healthDetail");
+      const healthTs = document.getElementById("healthTimestamp");
+
+      if (!latest) {
+        healthBadge.textContent = "NO NEW DATA";
+        healthBadge.className = "pill health-pill-lg amber";
+        healthDetail.textContent = "Waiting for telemetry stream";
+        healthTs.textContent = "Last Packet: None";
+      } else {
+        const ageSec = latest.recordedAt ? (Date.now() - Date.parse(latest.recordedAt)) / 1000 : 0;
+        healthTs.textContent = `Last Packet: ${fmtTime(latest.recordedAt)} (${latest.deviceId})`;
+        if (ageSec > 10 && isLiveBackend) {
+          healthBadge.textContent = "NO NEW DATA";
+          healthBadge.className = "pill health-pill-lg amber";
+          healthDetail.textContent = `Stream paused (${Math.floor(ageSec)}s since last packet)`;
+        } else if (latest.status === "ABNORMAL") {
+          healthBadge.textContent = "ABNORMAL";
+          healthBadge.className = "pill health-pill-lg crimson";
+          healthDetail.textContent = "ALERT: Thermal/acoustic limit exceeded";
+        } else {
+          healthBadge.textContent = "NORMAL";
+          healthBadge.className = "pill health-pill-lg emerald";
+          healthDetail.textContent = "Operating within safe thermal/acoustic bounds";
+        }
+      }
+
+      if (latest) {
+        targetTemp = latest.temperatureC;
+        hasTempData = true;
+        targetRms = latest.soundRms;
+        targetConf = latest.confidence;
+        hasAcData = true;
+        if (s.movingAvgTemp !== null && s.movingAvgTemp !== undefined) {
+          const delta = latest.temperatureC - s.movingAvgTemp;
+          const sign = delta >= 0 ? "+" : "";
+          document.getElementById("tempDeltaLabel").textContent =
+            `${sign}${delta.toFixed(1)} °C vs. 60-pt avg (${Number(s.movingAvgTemp).toFixed(1)} °C)`;
+        }
+      }
+
+      const normCount = Math.max(0, s.total - s.abnormal);
+      document.getElementById("totalCount").textContent = s.total;
+      document.getElementById("normalCount").textContent = normCount;
+      document.getElementById("abnormalCount").textContent = s.abnormal;
+      const rate = s.total ? ((s.abnormal * 100) / s.total).toFixed(1) : "0.0";
+      document.getElementById("anomalyRateLabel").textContent =
+        `Anomaly Rate: ${rate}% • ${isLiveBackend ? "Queried via RMI" : "In-Browser DS"}`;
+
+      // DS Cards
+      document.getElementById("queueOccupancy").textContent = `${s.queueSize} / ${s.queueCapacity} slots`;
+      const lit = Math.round((s.queueSize / Math.max(1, s.queueCapacity)) * 24);
+      Array.from(segBar.children).forEach((el, idx) => el.classList.toggle("lit", idx < lit));
+      document.getElementById("queueAvg").textContent = s.movingAvgTemp != null
+        ? `Moving Avg: ${Number(s.movingAvgTemp).toFixed(2)} °C` : "Moving Avg: --.- °C";
+
+      document.getElementById("heapCount").textContent = `Critical Peaks: ${s.criticalCount}`;
+      const heapBadge = document.getElementById("heapPeakBadge");
+      const heapFill = document.getElementById("heapBarFill");
+      if (s.topCritical) {
+        heapBadge.textContent = `Peak: ${s.topCritical.temperatureC.toFixed(1)} °C • ${s.topCritical.deviceId} @ ${fmtTime(s.topCritical.recordedAt)}`;
+        heapBadge.className = "pill crimson";
+        const pct = Math.max(8, Math.min(100, ((s.topCritical.temperatureC - 60) / 80) * 100));
+        heapFill.style.width = pct + "%";
+        heapFill.style.background = s.topCritical.temperatureC > 110 ? "var(--crimson)" : "var(--amber)";
+      } else {
+        heapBadge.textContent = "Heap empty — no abnormal peaks";
+        heapBadge.className = "pill";
+        heapFill.style.width = "0%";
+      }
+
+      const stackBadge = document.getElementById("stackPendingBadge");
+      stackBadge.textContent = `${s.unackedCount} Pending`;
+      stackBadge.className = "pill " + (s.unackedCount > 0 ? "crimson" : "");
+      const latestAbn = (s.recent || []).find(r => r.status === "ABNORMAL");
+      document.getElementById("stackTopLabel").textContent = s.unackedCount > 0
+        ? (latestAbn ? `Top: ${latestAbn.deviceId} (${latestAbn.temperatureC.toFixed(1)} °C)` : "Top Alert: Ready for LIFO pop")
+        : "Top Alert: None pending";
+      document.getElementById("ackBtn").disabled = s.unackedCount <= 0;
+
+      document.getElementById("hashActiveCount").textContent = `Active: ${s.activeDevices}`;
+      const devBadge = document.getElementById("hashDeviceBadge");
+      const srcBadge = document.getElementById("hashSourceBadge");
+      if (s.latestDevice) {
+        const dId = s.latestDevice.deviceId;
+        devBadge.textContent = dId;
+        const isSim = dId.startsWith("demo") || dId.startsWith("manual") || dId.includes("sim");
+        srcBadge.textContent = isSim ? "DEMO / SIM" : "LIVE SENSOR";
+        srcBadge.className = "pill " + (isSim ? "blue" : "emerald");
+        document.getElementById("hashDeviceDetail").textContent =
+          `Latest: ${s.latestDevice.temperatureC.toFixed(1)} °C • RMS ${s.latestDevice.soundRms.toFixed(3)} @ ${fmtTime(s.latestDevice.recordedAt)}`;
+      } else {
+        devBadge.textContent = "No Active Node";
+        srcBadge.textContent = "IDLE";
+        srcBadge.className = "pill";
+        document.getElementById("hashDeviceDetail").textContent = "Latest Telemetry: --";
+      }
+
+      // Table
+      const tbody = document.getElementById("telemetryBody");
+      tbody.innerHTML = (s.recent || []).map(r => {
+        const badgeCls = r.status === "ABNORMAL" ? "crimson" : "emerald";
+        return `<tr>
+          <td class="num">${r.id}</td>
+          <td>${fmtTime(r.recordedAt)}</td>
+          <td>${r.deviceId}</td>
+          <td class="num">${r.temperatureC.toFixed(2)}</td>
+          <td class="num">${r.soundRms.toFixed(3)}</td>
+          <td class="center"><span class="pill ${badgeCls}">${r.status}</span></td>
+          <td class="num">${(r.confidence * 100).toFixed(1)}%</td>
+        </tr>`;
+      }).join("");
+
+      drawTrendChart(s.chronological || []);
+      document.getElementById("footerPollLabel").textContent =
+        `Last Poll: ${new Date().toTimeString().slice(0, 8)} | Polling: 1.0 s | Shortcuts: [Space] Sim [A] Spike [P] Pop [E] Export`;
+    }
+
+    // ---- 50 FPS Canvas Animations (Radial Thermal Gauge + Acoustic Equalizer + Confidence Ring) ----
+    function animateWidgets() {
+      animPhase++;
+      dispTemp += (targetTemp - dispTemp) * 0.16;
+      dispConf += (targetConf - dispConf) * 0.16;
+      for (let i = 0; i < eqBars.length; i++) {
+        const ripple = hasAcData ? (0.80 + 0.20 * Math.sin(animPhase * 0.22 + i * 0.75)) : 0;
+        const goal = Math.min(1, targetRms * ripple);
+        eqBars[i] += (goal - eqBars[i]) * 0.22;
+      }
+      drawGauge();
+      drawAcousticAndRing();
+      requestAnimationFrame(animateWidgets);
+    }
+
+    function drawGauge() {
+      const c = document.getElementById("gaugeCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h * 0.57, r = 48;
+      const degToRad = d => (d * Math.PI) / 180;
+      // Map 20..140°C across 150° to 390° (clockwise bottom-left to bottom-right)
+      const valToRad = v => degToRad(150 + 240 * ((Math.max(20, Math.min(140, v)) - 20) / 120));
+
+      ctx.lineWidth = 9;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, degToRad(150), degToRad(390));
+      ctx.stroke();
+
+      ctx.lineCap = "butt";
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#059669";
+      ctx.beginPath(); ctx.arc(cx, cy, r, valToRad(20), valToRad(85)); ctx.stroke();
+      ctx.strokeStyle = "#D97706";
+      ctx.beginPath(); ctx.arc(cx, cy, r, valToRad(85), valToRad(110)); ctx.stroke();
+      ctx.strokeStyle = "#DC2626";
+      ctx.beginPath(); ctx.arc(cx, cy, r, valToRad(110), valToRad(140)); ctx.stroke();
+
+      // 110°C Tick
+      const tr = valToRad(110);
+      ctx.strokeStyle = "#B91C1C";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + (r - 9) * Math.cos(tr), cy + (r - 9) * Math.sin(tr));
+      ctx.lineTo(cx + (r + 7) * Math.cos(tr), cy + (r + 7) * Math.sin(tr));
+      ctx.stroke();
+
+      // Needle
+      const nr = valToRad(dispTemp);
+      ctx.strokeStyle = "#0F172A";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + (r - 11) * Math.cos(nr), cy + (r - 11) * Math.sin(nr));
+      ctx.stroke();
+
+      ctx.fillStyle = "#0F172A";
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = "700 17px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = dispTemp > 110 ? "#B91C1C" : "#0F172A";
+      ctx.fillText(hasTempData ? `${dispTemp.toFixed(1)} °C` : "--.- °C", cx, cy + 36);
+    }
+
+    function drawAcousticAndRing() {
+      const c = document.getElementById("acousticCanvas");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Left Equalizer
+      const eqX = 4, eqY = 6, eqW = 148, eqH = h - 28;
+      ctx.fillStyle = "#F8FAFC";
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(eqX, eqY, eqW, eqH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      const pad = 8, uw = eqW - pad * 2, uh = eqH - pad * 2, gap = 4;
+      const bw = Math.floor((uw - gap * 9) / 10);
+      for (let i = 0; i < 10; i++) {
+        const bx = eqX + pad + i * (bw + gap);
+        const fh = Math.max(3, Math.round(eqBars[i] * uh));
+        const by = eqY + pad + (uh - fh);
+        ctx.fillStyle = targetRms > 0.45 ? "#DC2626" : "#059669";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, fh, 3);
+        ctx.fill();
+      }
+
+      // Dashed 0.45 RMS threshold line
+      const ty = eqY + pad + (1 - 0.45) * uh;
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#DC2626";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(eqX + 4, ty); ctx.lineTo(eqX + eqW - 4, ty); ctx.stroke();
+      ctx.restore();
+
+      ctx.font = "600 11.5px system-ui, sans-serif";
+      ctx.fillStyle = "#0F172A";
+      ctx.textAlign = "left";
+      ctx.fillText(`RMS: ${targetRms.toFixed(3)}`, eqX + 4, h - 5);
+
+      // Right Confidence Ring
+      const rx = 216, ry = 56, rr = 38;
+      ctx.lineWidth = 7.5;
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = "#2563EB";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dispConf);
+      ctx.stroke();
+
+      ctx.font = "700 15px system-ui, sans-serif";
+      ctx.fillStyle = "#0F172A";
+      ctx.textAlign = "center";
+      ctx.fillText(`${Math.round(dispConf * 100)}%`, rx, ry + 5);
+
+      ctx.font = "500 11.5px system-ui, sans-serif";
+      ctx.fillStyle = "#64748B";
+      ctx.fillText("Confidence", rx, h - 5);
+    }
+
+    // ---- Interactive Gradient Area Trend Chart + Mouse Hover Crosshair ----
+    const trendCanvas = document.getElementById("trendCanvas");
+    trendCanvas.addEventListener("mousemove", e => {
+      const rect = trendCanvas.getBoundingClientRect();
+      hoverPoint = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      drawTrendChart(currentSnap.chronological || []);
+    });
+    trendCanvas.addEventListener("mouseleave", () => {
+      hoverPoint = null;
+      drawTrendChart(currentSnap.chronological || []);
+    });
+
+    function drawTrendChart(readings) {
+      const rect = trendCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(250, Math.floor(rect.height));
+      if (trendCanvas.width !== w * dpr || trendCanvas.height !== h * dpr) {
+        trendCanvas.width = w * dpr;
+        trendCanvas.height = h * dpr;
+      }
+      const ctx = trendCanvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 52, padR = 16, padT = 14, padB = 28;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const tToY = t => padT + ph - ((Math.max(20, Math.min(140, t)) - 20) / 120) * ph;
+
+      ctx.font = "500 11px system-ui, sans-serif";
+      for (let t = 20; t <= 140; t += 20) {
+        const y = tToY(t);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#64748B";
+        ctx.textAlign = "right";
+        ctx.fillText(t + " °C", padL - 8, y + 4);
+      }
+
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.strokeRect(padL, padT, pw, ph);
+
+      const ty = tToY(110);
       ctx.save();
       ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(padL, ty);
-      ctx.lineTo(padL + pw, ty);
-      ctx.stroke();
+      ctx.strokeStyle = "#DC2626";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(padL + pw, ty); ctx.stroke();
       ctx.restore();
-      ctx.fillStyle = "#f87171";
-      ctx.fillText("34.0°C Limit", padL + pw - 86, ty - 5);
+      ctx.fillStyle = "#DC2626";
+      ctx.textAlign = "right";
+      ctx.fillText("Alert Threshold (110.0 °C)", padL + pw - 6, ty - 5);
 
-      if (history.length < 2) return;
+      if (!readings.length) return;
+      const pts = readings.map((r, i) => ({
+        x: padL + (readings.length === 1 ? 0.5 : i / (readings.length - 1)) * pw,
+        y: tToY(r.temperatureC),
+        r
+      }));
 
-      // Temperature trace
-      ctx.beginPath();
-      history.forEach((pt, idx) => {
-        const x = padL + (idx / (MAX_POINTS - 1)) * pw;
-        const clampedT = Math.max(15, Math.min(45, pt.temp));
-        const y = padT + ph - ((clampedT - 15) / 30) * ph;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = "#3b82f6";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Acoustic RMS scaled trace (0.0 -> 0.30 mapped across plot)
-      ctx.beginPath();
-      history.forEach((pt, idx) => {
-        const x = padL + (idx / (MAX_POINTS - 1)) * pw;
-        const normR = Math.max(0, Math.min(0.32, pt.rms)) / 0.32;
-        const y = padT + ph - normR * ph;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Status dots on temperature curve
-      history.forEach((pt, idx) => {
-        const x = padL + (idx / (MAX_POINTS - 1)) * pw;
-        const clampedT = Math.max(15, Math.min(45, pt.temp));
-        const y = padT + ph - ((clampedT - 15) / 30) * ph;
+      if (pts.length >= 2) {
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+        grad.addColorStop(0, "rgba(37, 99, 235, 0.25)");
+        grad.addColorStop(1, "rgba(37, 99, 235, 0.02)");
         ctx.beginPath();
-        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = pt.status === "ABNORMAL" ? "#ef4444" : "#10b981";
+        ctx.moveTo(pts[0].x, padT + ph);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, padT + ph);
+        ctx.closePath();
+        ctx.fillStyle = grad;
         ctx.fill();
+
+        ctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = "#2563EB";
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
+
+      pts.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = p.r.status === "ABNORMAL" ? "#DC2626" : "#059669";
+        ctx.fill();
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
       });
+
+      ctx.fillStyle = "#64748B";
+      ctx.textAlign = "left";
+      ctx.fillText(fmtTime(pts[0].r.recordedAt), padL, padT + ph + 16);
+      if (pts.length >= 2) {
+        ctx.textAlign = "right";
+        ctx.fillText(fmtTime(pts[pts.length - 1].r.recordedAt), padL + pw, padT + ph + 16);
+      }
+
+      // Crosshair Tooltip
+      if (hoverPoint && hoverPoint.x >= padL && hoverPoint.x <= padL + pw &&
+          hoverPoint.y >= padT && hoverPoint.y <= padT + ph) {
+        let best = pts[0], bestD = Infinity;
+        pts.forEach(p => {
+          const d = Math.abs(p.x - hoverPoint.x);
+          if (d < bestD) { bestD = d; best = p; }
+        });
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.4)";
+        ctx.beginPath(); ctx.moveTo(best.x, padT); ctx.lineTo(best.x, padT + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padL, best.y); ctx.lineTo(padL + pw, best.y); ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath(); ctx.arc(best.x, best.y, 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "#2563EB"; ctx.lineWidth = 2; ctx.stroke();
+
+        const r = best.r;
+        const l1 = `${fmtTime(r.recordedAt)}  •  ${r.deviceId}`;
+        const l2 = `Temp: ${r.temperatureC.toFixed(1)} °C   RMS: ${r.soundRms.toFixed(3)}`;
+        const l3 = `${r.status}  (${Math.round(r.confidence * 100)}% conf)`;
+        const bw = 188, bh = 58;
+        const bx = best.x + 14 + bw <= padL + pw ? best.x + 14 : best.x - bw - 14;
+        const by = Math.max(padT + 6, Math.min(padT + ph - bh - 6, best.y - bh / 2));
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#93C5FD"; ctx.fillText(l1, bx + 10, by + 16);
+        ctx.fillStyle = "#FFFFFF"; ctx.fillText(l2, bx + 10, by + 33);
+        ctx.fillStyle = r.status === "ABNORMAL" ? "#FCA5A5" : "#6EE7B7"; ctx.fillText(l3, bx + 10, by + 50);
+      }
     }
 
-    // Seed initial history & run live ticker
-    for (let i = 0; i < 16; i++) tickSimulator();
-    setInterval(tickSimulator, 650);
-
-    // ---- Download High-Res Circuit PNG ----
-    function downloadCircuitPNG() {
-      const svg = document.getElementById("diagram");
-      const svgStr = new XMLSerializer().serializeToString(svg);
-      const img = new Image();
-      const url = URL.createObjectURL(new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" }));
-      img.onload = function () {
-        const canvas = document.createElement("canvas");
-        canvas.width = 2800;
-        canvas.height = 1960;
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        const a = document.createElement("a");
-        a.download = "MotorSense_AI_Circuit_Diagram.png";
-        a.href = canvas.toDataURL("image/png");
-        a.click();
-      };
-      img.src = url;
-    }
+    // Start loops
+    renderSnapshot(currentSnap, false);
+    pollDashboard();
+    setInterval(pollDashboard, 1000);
+    requestAnimationFrame(animateWidgets);
   </script>
 </body>
 </html>

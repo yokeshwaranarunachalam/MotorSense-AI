@@ -190,8 +190,11 @@ All four data structures are implemented from scratch in `motorsense.ds` without
 
 ```text
 ~/motorsense/                  (~2.8 MB source tree / ~3.0 MB with out/)
+├── .dockerignore              # Excludes .git, out, dataset, esp32, secrets from Docker build context
 ├── .gitignore                 # Excludes out/, bin/, *.class, *.tar.gz, *.zip, config.properties, secrets.h, IDE files
-├── index.html                 # Self-contained GitHub Pages showcase & interactive telemetry simulator
+├── Dockerfile                 # Multi-stage JDK 17 build + JRE 17 runtime for Dockerized server & client
+├── docker-start.sh            # Launches motorsense-server (RmiServer+Gateway) & motorsense-client (FakeSender) with --restart unless-stopped
+├── index.html                 # 1:1 Light-Mode Web Telemetry Cockpit (connects live to Gateway /api/dashboard with browser DS fallback)
 ├── motorsense_circuit.html    # Standalone high-res SVG circuit schematic & PNG export tool
 ├── config.properties          # Local credentials (git-ignored)
 ├── config.properties.example  # Safe GitHub configuration template (placeholder password)
@@ -422,3 +425,9 @@ When assembling and flashing the physical hardware:
     - Synced documentation and `index.html` showcase with the user's updated hardware pinout (`DS18B20 -> GPIO 19` + `4.7 kΩ`, `BC547` NPN buzzer driver on `GPIO 27` -> `5V`, `34.0 °C` & `4.0x RMS` thresholds) while isolating WiFi credentials into git-ignored `esp32/motorsense_normal/secrets.h`.
     - Built self-contained dark industrial-tech `~/motorsense/index.html` (zero external CDNs) with academic header (`YOKESHWARAN A`, `2117250020528`, RIT Chennai), interactive 5-stage architecture explorer, live telemetry waveform simulator (`Normal Idle`, `Acoustic Knock`, `Overheating`), inline SVG circuit schematic, 38-pin table, and RIT-CSE PO1–PO11 & PSO1–PSO3 mapping table.
     - Updated `README.md` and `.gitignore` (added `bin/`), committed changes, pushed to `https://github.com/yokeshwaranarunachalam/MotorSense-AI.git` (`main`), and enabled GitHub Pages deployment.
+- **2026-12-08 09:24:00 IST:**
+  - **Actual Light-Mode Cockpit Web Deployment & 24/7 Docker Server + Client Setup:**
+    - Replaced `index.html` with a 1:1 Light-Mode web replica of the `Dashboard.java` Cockpit (`#F1F5F9` canvas, white rounded cards, 240° animated thermal gauge, 10-bar acoustic equalizer + confidence ring, interactive crosshair trend chart, all 4 Data Structure cards with working `Acknowledge Top Alert (Pop)`, 25-row telemetry table, `Demo Simulator`, `Inject Anomaly Spike`, `Export CSV`, and keyboard shortcuts).
+    - Added CORS support plus `GET /`, `GET /api/dashboard`, and `POST /api/alerts/ack` endpoints to `Gateway.java`, enabling `https://yokeshwaranarunachalam.github.io/MotorSense-AI/` (and `http://localhost:8080/`) to stream live data directly from the Java RMI + MySQL backend with automatic in-browser Data Structures fallback when offline.
+    - Added `MOTORSENSE_GATEWAY_URL` and `MOTORSENSE_INTERVAL_MS` environment overrides in `FakeSender.java`.
+    - Added `Dockerfile`, `.dockerignore`, and `docker-start.sh` running `motorsense-server` (`RmiServer` + `Gateway`) and `motorsense-client` (`FakeSender`) continuously (`--restart unless-stopped`) connected to live MySQL.

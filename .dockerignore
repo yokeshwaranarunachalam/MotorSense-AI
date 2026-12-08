@@ -1,0 +1,11 @@
+.git
+out
+dataset
+esp32
+motorsense_export_*.csv
+*.tar.gz
+*.zip
+config.properties
+.project
+.classpath
+.settings
